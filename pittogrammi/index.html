@@ -433,28 +433,51 @@
     }
     return d;
   }
-  // la gomma toglie solo il pezzo toccato: un punto (con i due lati che lo toccano) oppure un lato.
-  // Restituisce i pezzi di linea che restano. Cerchi, archi e linee di un solo lato spariscono interi.
-  function cancellaPezzo(t, p) {
-    const k = t.pts.length;
-    if (t.fissa || k < 3) return [];
-    const pezzo = ind => ({ pts: ind.map(i => t.pts[i]), r: ind.map(i => (t.r && t.r[i]) || 0), ...(t.l ? { l: t.l } : {}) });
-    const tutti = t.pts.map((_, i) => i), giro = da => tutti.map((_, i) => (da + i) % k);
-    // il punto più vicino, se il clic gli cade sopra
-    let j = -1, dp = 0.35;
-    t.pts.forEach((q, i) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < dp) { dp = d; j = i; } });
+  // la gomma toglie solo il pezzo toccato. Ogni lato si divide nelle caselle che attraversa:
+  // un clic su un incrocio toglie i due pezzetti che lo toccano, un clic a metà toglie quel pezzetto.
+  // Restituisce i pezzi di linea che restano. Cerchi e archi spariscono interi.
+  function cancellaPezzo(t, p, soloLato) {
+    if (t.fissa) return [];
+    const mcd = (a, b) => b ? mcd(b, a % b) : a, intero = v => Math.abs(v - Math.round(v)) < 1e-6;
+    // i punti della linea più gli incroci della griglia lungo ogni lato (v = vero angolo della linea)
+    const q = [], lati = t.chiusa ? t.pts.length : t.pts.length - 1;
+    t.pts.forEach((a, i) => {
+      q.push({ p: a, r: (t.r && t.r[i]) || 0, v: true });
+      if (i >= lati) return;
+      const b = t.pts[(i + 1) % t.pts.length], dx = b[0] - a[0], dy = b[1] - a[1];
+      const g = [a[0], a[1], b[0], b[1]].every(intero) ? mcd(Math.abs(Math.round(dx)), Math.abs(Math.round(dy))) : 1;
+      for (let j = 1; j < g; j++) q.push({ p: [a[0] + dx * j / g, a[1] + dy * j / g], r: 0, v: false });
+    });
+    const k = q.length;
+    if (k < 3) return [];
+    const tutti = q.map((_, i) => i), giro = da => tutti.map((_, i) => (da + i) % k);
+    let j = -1, dp = 0.3;
+    if (!soloLato) q.forEach((x, i) => { const d = Math.hypot(p[0] - x.p[0], p[1] - x.p[1]); if (d < dp) { dp = d; j = i; } });
     let resti;
     if (j >= 0) resti = t.chiusa ? [giro(j + 1).slice(0, k - 1)] : [tutti.slice(0, j), tutti.slice(j + 1)];
     else {
-      // altrimenti il lato più vicino
       let m = 0, dm = Infinity;
       for (let i = 0; i < (t.chiusa ? k : k - 1); i++) {
-        const d = distanzaDalTratto(p, { pts: [t.pts[i], t.pts[(i + 1) % k]], fissa: true });
+        const d = distanzaDalTratto(p, { pts: [q[i].p, q[(i + 1) % k].p], fissa: true });
         if (d < dm) { dm = d; m = i; }
       }
       resti = t.chiusa ? [giro(m + 1)] : [tutti.slice(0, m + 1), tutti.slice(m + 1)];
     }
-    return resti.filter(ind => ind.length >= 2).map(pezzo);
+    // gli incroci aggiunti restano solo come estremi: in mezzo cambierebbero gli angoli arrotondati
+    return resti.filter(ind => ind.length >= 2).map(ind => {
+      const tiene = ind.filter((i, n) => q[i].v || n === 0 || n === ind.length - 1);
+      return { pts: tiene.map(i => q[i].p), r: tiene.map(i => q[i].r), ...(t.l ? { l: t.l } : {}) };
+    });
+  }
+  // gomma: toglie il pezzo sotto il puntatore; trascinando (soloLato) toglie i pezzetti su cui si passa
+  function gomma(soloLato) {
+    const s = seg(), soglia = Math.max(0.35, larga(s) / S.regole.lato / 2);
+    let vicino = -1, dmin = soglia;
+    s.tratti.forEach((t, i) => { const d = distanzaDalTratto(grezzo, t); if (d <= dmin) { dmin = d; vicino = i; } });
+    if (vicino < 0) return false;
+    if (soloLato && s.tratti[vicino].fissa) return false;
+    s.tratti.splice(vicino, 1, ...cancellaPezzo(s.tratti[vicino], grezzo, soloLato));
+    return true;
   }
   function clic(p) {
     const s = seg(), st = strumento();
@@ -466,10 +489,7 @@
         if (i >= 0) { t.r = t.pts.map((_, j) => (t.r && t.r[j]) || 0); t.r[i] = raggio; break; }
       }
     } else if (st === 'gomma') {
-      const soglia = Math.max(0.35, larga(seg()) / S.regole.lato / 2);
-      let vicino = -1, dmin = soglia;
-      s.tratti.forEach((t, i) => { const d = distanzaDalTratto(grezzo, t); if (d <= dmin) { dmin = d; vicino = i; } });
-      if (vicino >= 0) s.tratti.splice(vicino, 1, ...cancellaPezzo(s.tratti[vicino], grezzo));
+      gomma(false);
     } else if (st === 'arco') {
       if (arco.length === 0) arco = [p];
       else if (arco.length === 1) { if (!uguali(p, arco[0])) arco.push(p); }
@@ -500,7 +520,7 @@
   function scegli(i) { chiudi(); S.att = i; tutto(); }
 
   svg.addEventListener('pointerdown', ev => { ev.preventDefault(); sopra = leggi(ev); clic(sopra); });
-  svg.addEventListener('pointermove', ev => { sopra = leggi(ev); disegna(); });
+  svg.addEventListener('pointermove', ev => { sopra = leggi(ev); if ((ev.buttons & 1) && strumento() === 'gomma' && gomma(true)) tutto(); else disegna(); });
   svg.addEventListener('pointerleave', () => { sopra = null; grezzo = null; disegna(); });
   $('b-fine').onclick = () => { chiudi(); tutto(); };
   $('b-annulla').onclick = annulla;
