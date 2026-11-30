@@ -163,7 +163,6 @@
   const RAGGIO_MAX = 6;
   let S = { autori: '', classe: '', segni: [nuovoSegno('SEGNO 1')], att: 0, regole: { linea: 2, lato: 5, lati: 12 } };
   let aperto = false, centro = null, arco = [], sopra = null, grezzo = null, raggio = 0;
-  const storia = [];
 
   const seg = () => S.segni[S.att];
   // un segno può avere una linea sua: se non ce l'ha, vale la regola della famiglia.
@@ -178,7 +177,6 @@
   const n = v => +(+v).toFixed(2);
   const uguali = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
   const strumento = () => document.querySelector('input[name=strumento]:checked').value;
-  const salva = () => { storia.push(JSON.stringify({ segni: S.segni, att: S.att })); if (storia.length > 200) storia.shift(); };
 
   /* ---------- forme ---------- */
   const arcoPts = (cx, cy, r, a0, a1, k) => Array.from({ length: k + 1 }, (_, i) => {
@@ -442,37 +440,38 @@
       for (const t of s.tratti) {
         if (t.fissa) continue;
         const i = t.pts.findIndex(q => uguali(q, p));
-        if (i >= 0) { salva(); t.r = t.pts.map((_, j) => (t.r && t.r[j]) || 0); t.r[i] = raggio; break; }
+        if (i >= 0) { t.r = t.pts.map((_, j) => (t.r && t.r[j]) || 0); t.r[i] = raggio; break; }
       }
     } else if (st === 'gomma') {
       const soglia = Math.max(0.35, larga(seg()) / S.regole.lato / 2);
       let vicino = -1, dmin = soglia;
       s.tratti.forEach((t, i) => { const d = distanzaDalTratto(grezzo, t); if (d <= dmin) { dmin = d; vicino = i; } });
-      if (vicino >= 0) { salva(); s.tratti.splice(vicino, 1); }
+      if (vicino >= 0) { s.tratti.splice(vicino, 1); }
     } else if (st === 'arco') {
       if (arco.length === 0) arco = [p];
       else if (arco.length === 1) { if (!uguali(p, arco[0])) arco.push(p); }
-      else { const fatto = arcoTra(arco[0], arco[1], grezzo || p); if (fatto) { salva(); s.tratti.push({ pts: fatto.pts, fissa: true }); arco = []; } }
+      else { const fatto = arcoTra(arco[0], arco[1], grezzo || p); if (fatto) { s.tratti.push({ pts: fatto.pts, fissa: true }); arco = []; } }
     } else if (st === 'cerchio') {
       if (!centro) centro = p;
       else {
         const r = Math.hypot(p[0] - centro[0], p[1] - centro[1]);
-        if (r > 0) { salva(); s.tratti.push({ pts: cerchio(centro[0], centro[1], r, 36), chiusa: true, fissa: true }); }
+        if (r > 0) { s.tratti.push({ pts: cerchio(centro[0], centro[1], r, 36), chiusa: true, fissa: true }); }
         centro = null;
       }
     } else if (!aperto) {
-      salva(); s.tratti.push({ pts: [p], r: [raggio] }); aperto = true;
+      s.tratti.push({ pts: [p], r: [raggio] }); aperto = true;
     } else {
       const t = s.tratti[s.tratti.length - 1];
       if (uguali(p, t.pts[t.pts.length - 1])) aperto = false;
-      else if (t.pts.length >= 3 && uguali(p, t.pts[0])) { salva(); t.chiusa = true; aperto = false; }
-      else { salva(); t.pts.push(p); t.r = t.r || []; t.r[t.pts.length - 1] = raggio; }
+      else if (t.pts.length >= 3 && uguali(p, t.pts[0])) { t.chiusa = true; aperto = false; }
+      else { t.pts.push(p); t.r = t.r || []; t.r[t.pts.length - 1] = raggio; }
     }
     tutto();
   }
   function annulla() {
+    // toglie solo l'ultima linea fatta in questo segno
     chiudi();
-    if (storia.length) { const v = JSON.parse(storia.pop()); S.segni = v.segni; S.att = Math.min(v.att, v.segni.length - 1); }
+    seg().tratti.pop();
     tutto();
   }
   function scegli(i) { chiudi(); S.att = i; tutto(); }
@@ -484,12 +483,12 @@
   $('b-annulla').onclick = annulla;
   $('b-cancella').onclick = () => {
     const s = seg();
-    if (s.tratti.length && confirm('Cancellare il disegno di questo segno?')) { salva(); chiudi(); s.tratti = []; tutto(); }
+    if (s.tratti.length && confirm('Cancellare il disegno di questo segno?')) { chiudi(); s.tratti = []; tutto(); }
   };
-  $('b-nuovo').onclick = () => { salva(); chiudi(); S.segni.push(nuovoSegno('SEGNO ' + (S.segni.length + 1))); S.att = S.segni.length - 1; tutto(); $('nome').select(); };
+  $('b-nuovo').onclick = () => { chiudi(); S.segni.push(nuovoSegno('SEGNO ' + (S.segni.length + 1))); S.att = S.segni.length - 1; tutto(); $('nome').select(); };
   $('b-togli').onclick = () => {
     if (!confirm(`Togliere il segno "${seg().nome}"?`)) return;
-    salva(); chiudi(); daTogliere.add(seg().id); S.segni.splice(S.att, 1);
+    chiudi(); daTogliere.add(seg().id); S.segni.splice(S.att, 1);
     if (!S.segni.length) S.segni.push(nuovoSegno('SEGNO 1'));
     S.att = Math.min(S.att, S.segni.length - 1); tutto();
   };
