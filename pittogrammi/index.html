@@ -86,6 +86,12 @@
       <h2>NOME DEL LUOGO</h2>
       <input type="text" id="nome" aria-label="Nome del luogo">
     </div>
+    <div class="box">
+      <h2>LINEA DI QUESTO SEGNO</h2>
+      <div class="campo"><label for="linea-segno">Larga (mm)</label><input type="number" id="linea-segno" min="1" max="12" step="0.5"></div>
+      <button id="b-linea-famiglia" style="width:100%">COME GLI ALTRI SEGNI</button>
+      <p class="nota">Cambia solo questo segno.</p>
+    </div>
   </div>
 
   <section class="tela">
@@ -160,6 +166,15 @@
   const storia = [];
 
   const seg = () => S.segni[S.att];
+  // un segno può avere una linea sua: se non ce l'ha, vale la regola della famiglia.
+  // La misura viaggia dentro i tratti (t.l), così si salva in rete insieme al disegno.
+  const larga = s => (s && s.linea) || S.regole.linea;
+  function lineeDeiSegni() {
+    for (const s of S.segni) {
+      if (!s.linea) { const t = s.tratti.find(t => t && t.l > 0); if (t) s.linea = t.l; }
+      for (const t of s.tratti) { if (s.linea) t.l = s.linea; else delete t.l; }
+    }
+  }
   const n = v => +(+v).toFixed(2);
   const uguali = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
   const strumento = () => document.querySelector('input[name=strumento]:checked').value;
@@ -238,7 +253,7 @@
 
   // il segno come elementi SVG, in unità di griglia
   function interno(s, colore, ultimoAperto) {
-    const w = S.regole.linea / S.regole.lato;
+    const w = larga(s) / S.regole.lato;
     return s.tratti.map((t, i) => {
       const col = ultimoAperto && i === s.tratti.length - 1 ? '#3b48e0' : colore;
       if (t.pts.length === 1) return `<circle cx="${t.pts[0][0]}" cy="${N - t.pts[0][1]}" r="${n(w / 2)}" fill="${col}"/>`;
@@ -372,6 +387,8 @@
     if (document.activeElement !== $('autori')) $('autori').value = S.autori || '';
     const r = S.regole;
     for (const k of ['linea', 'lato', 'lati']) if (document.activeElement !== $(k)) $(k).value = r[k];
+    if (document.activeElement !== $('linea-segno')) $('linea-segno').value = larga(seg());
+    $('b-linea-famiglia').disabled = !seg().linea;
     const tessera = (s, cl, attr) => `<div class="tessera ${cl}" ${attr}>
       <svg viewBox="0 0 ${N} ${N}">${interno(s, '#1d1d1b')}</svg><span>${testo(s.nome)}</span>${(s.autori || (cl !== 'altro' && S.autori)) ? `<small>${testo(s.autori || S.autori)}</small>` : ''}</div>`;
     $('strip').innerHTML = S.segni.map((s, i) => tessera(s, i === S.att ? 'att' : '', `data-i="${i}"`)).join('') +
@@ -391,6 +408,7 @@
   const testo = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function tutto() {
     N = S.regole.lati === 10 ? 10 : 12;
+    lineeDeiSegni();
     svg.setAttribute('viewBox', `-0.8 -0.5 ${N + 1.3} ${N + 1.3}`);
     $('vista').setAttribute('viewBox', `-0.7 -0.3 ${N + 1} ${N + 1}`);
     disegna(); pannello();
@@ -427,7 +445,7 @@
         if (i >= 0) { salva(); t.r = t.pts.map((_, j) => (t.r && t.r[j]) || 0); t.r[i] = raggio; break; }
       }
     } else if (st === 'gomma') {
-      const soglia = Math.max(0.35, S.regole.linea / S.regole.lato / 2);
+      const soglia = Math.max(0.35, larga(seg()) / S.regole.lato / 2);
       let vicino = -1, dmin = soglia;
       s.tratti.forEach((t, i) => { const d = distanzaDalTratto(grezzo, t); if (d <= dmin) { dmin = d; vicino = i; } });
       if (vicino >= 0) { salva(); s.tratti.splice(vicino, 1); }
@@ -482,6 +500,8 @@
   $('autori').addEventListener('change', () => { if (db) collega(S.classe); });
   document.querySelectorAll('input[name=strumento]').forEach(r => r.onchange = () => { chiudi(); tutto(); });
   for (const k of ['linea', 'lato']) $(k).addEventListener('input', () => { const v = parseFloat($(k).value); if (isFinite(v) && v > 0) { S.regole[k] = v; tutto(); } });
+  $('linea-segno').addEventListener('input', () => { const v = parseFloat($('linea-segno').value); if (isFinite(v) && v >= 1 && v <= 12) { seg().linea = v; tutto(); } });
+  $('b-linea-famiglia').onclick = () => { delete seg().linea; seg().tratti.forEach(t => delete t.l); tutto(); };
   $('lati').addEventListener('change', () => { S.regole.lati = +$('lati').value; chiudi(); tutto(); });
   $('b-rmeno').onclick = () => { raggio = Math.max(0, raggio - 1); tutto(); };
   $('b-rpiu').onclick = () => { raggio = Math.min(RAGGIO_MAX, raggio + 1); tutto(); };
@@ -550,7 +570,7 @@
     return [...arcoPts(b[0], b[1], r, th - 90, th + 90, 10), ...arcoPts(a[0], a[1], r, th + 90, th + 270, 10)];
   }
   function triangoli(s) {
-    const u = S.regole.lato, r = S.regole.linea / 2, tri = [], z0 = 0, z1 = 1.6;
+    const u = S.regole.lato, r = larga(s) / 2, tri = [], z0 = 0, z1 = 1.6;
     const mm = pts => pts.map(p => [p[0] * u, p[1] * u]);
     for (const t of s.tratti) {
       const q = mm(svolgi(t));
@@ -588,7 +608,8 @@
   const inviati = new Map(), daTogliere = new Set();
   const firma = s => JSON.stringify([s.nome, s.tratti, S.autori]);
   const mia = r => pulito(r.autori) && pulito(r.autori) === pulito(S.autori);
-  const daRiga = r => ({ id: r.id, nome: r.nome, tratti: Array.isArray(r.tratti) ? r.tratti : [], autori: r.autori });
+  const daRiga = r => { const tratti = Array.isArray(r.tratti) ? r.tratti : [], t = tratti.find(t => t && t.l > 0);
+    return { id: r.id, nome: r.nome, tratti, autori: r.autori, linea: t ? t.l : undefined }; };
   function stato(t, su) { $('stato').textContent = t; $('stato').classList.toggle('su', !!su); }
   function contaStato() { if (db && canale) stato(`Collegati alla classe ${S.classe}: ${S.segni.length + altri.length} segni.`, true); }
 

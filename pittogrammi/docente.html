@@ -81,6 +81,8 @@
   }
   const punti = pts => pts.map(p => `${n(p[0])},${n(N - p[1])}`).join(' ');
   function interno(tratti, colore) {
+    // un segno può avere una linea sua (t.l, in mm): altrimenti vale lo spessore di tutti
+    const sua = (tratti || []).find(t => t && t.l > 0), LINEA = sua ? sua.l / 5 : 2 / 5;
     return (tratti || []).filter(t => t && Array.isArray(t.pts) && t.pts.length).map(t => {
       if (t.pts.length === 1) return `<circle cx="${t.pts[0][0]}" cy="${N - t.pts[0][1]}" r="${n(LINEA / 2)}" fill="${colore}"/>`;
       return `<${t.chiusa ? 'polygon' : 'polyline'} points="${punti(svolgi(t))}" fill="none" stroke="${colore}" stroke-width="${n(LINEA)}" stroke-linecap="round" stroke-linejoin="round"/>`;
