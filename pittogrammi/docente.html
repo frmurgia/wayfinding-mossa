@@ -140,7 +140,8 @@
   // segni della biblioteca: si riconoscono dal nome che gli danno gli studenti
   const BIBLIOTECA = ['biblioteca', 'libri', 'libro', 'prestito', 'restituzione', 'silenzio', 'riviste', 'rivista',
     'romanzi', 'romanzo', 'gialli', 'giallo', 'fantasy', 'fantascienza', 'poesia', 'storia', 'scienze', 'scienza',
-    'arte', 'fumetti', 'fumetto', 'sport', 'viaggi', 'viaggio', 'sardegna', 'generi', 'genere'];
+    'arte', 'fumetti', 'fumetto', 'sport', 'viaggi', 'viaggio', 'sardegna', 'generi', 'genere',
+    'dizionari', 'dizionario', 'letteratura', 'prestiti', 'comodato', 'ricevimento', 'desk', 'novita', 'mese'];
   const pulito = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const diBiblioteca = r => pulito(r.nome).split(/[^a-z0-9]+/).some(p => BIBLIOTECA.includes(p));
   function perCoppia(elenco = righe) {

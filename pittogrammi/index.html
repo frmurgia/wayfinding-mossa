@@ -303,6 +303,11 @@
         { pts: [[3, 5], [3, 8]] }, { pts: [[9, 5], [9, 8]] },
         tondo(6, 6, 1)] }
   ];
+  // esempi senza disegno: solo il nome del luogo, il segno lo inventa la coppia
+  const LINGUE = ['IT', 'EN', 'SP', 'DE', 'FR'];
+  const SOLO_NOME = [
+    ...LINGUE.map(l => 'Dizionari ' + l), ...LINGUE.map(l => 'Letteratura ' + l),
+    "Prestiti · comodato d'uso", 'Ricevimento (desk)', 'Riviste', 'Novità', 'Libro del mese'];
   let modello = null;
 
   /* ---------- disegno ---------- */
@@ -482,10 +487,16 @@
   $('b-rpiu').onclick = () => { raggio = Math.min(RAGGIO_MAX, raggio + 1); tutto(); };
   $('archi').addEventListener('change', disegna);
   $('diagonali').addEventListener('change', disegna);
-  $('modello').innerHTML = '<option value="">nessuno</option>' + MODELLI.map((m, i) => `<option value="${i}">${m.nome}</option>`).join('');
+  $('modello').innerHTML = '<option value="">nessuno</option>' +
+    '<optgroup label="Con il disegno">' + MODELLI.map((m, i) => `<option value="${i}">${m.nome}</option>`).join('') + '</optgroup>' +
+    '<optgroup label="Biblioteca · solo il nome">' + SOLO_NOME.map((n, i) => `<option value="n${i}">${n}</option>`).join('') + '</optgroup>';
   $('modello').addEventListener('change', () => {
-    modello = MODELLI[$('modello').value] || null;
+    const v = $('modello').value;
+    modello = MODELLI[v] || null;
     if (modello) S.regole.lati = 12;        // gli esempi sono costruiti su 12 × 12
+    // esempio senza disegno: dà il nome al segno, se non ne ha ancora uno suo
+    const solo = v[0] === 'n' ? SOLO_NOME[+v.slice(1)] : null, s = S.segni[S.att];
+    if (solo && s && /^(segno \d+)?$/i.test((s.nome || '').trim())) s.nome = solo;
     tutto();
   });
   document.addEventListener('keydown', ev => {
