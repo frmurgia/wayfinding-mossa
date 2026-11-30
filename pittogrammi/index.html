@@ -108,6 +108,7 @@
       </div>
       <label class="spunta"><input type="checkbox" id="archi"> VEDI GLI ARCHI</label>
       <label class="spunta"><input type="checkbox" id="diagonali" checked> GRIGLIA DI COSTRUZIONE</label>
+      <label class="spunta"><input type="checkbox" id="solo"> SENZA GRIGLIA</label>
       <span class="spazio"></span>
       <button id="b-fine" title="Invio">FINE LINEA</button>
       <button id="b-annulla" title="Ctrl+Z">ANNULLA</button>
@@ -326,13 +327,16 @@
   /* ---------- disegno ---------- */
   function disegna() {
     let o = '';
+    // senza griglia: resta solo il bordo, per vedere il segno com'è
+    const solo = $('solo').checked;
     for (let i = 0; i <= N; i++) {
+      if (solo && i > 0 && i < N) continue;
       const w = i === 0 || i === N ? 0.05 : 0.02;
       o += `<line x1="${i}" y1="0" x2="${i}" y2="${N}" stroke="#3b48e0" stroke-width="${w}"/><line x1="0" y1="${i}" x2="${N}" y2="${i}" stroke="#3b48e0" stroke-width="${w}"/>`;
-      o += `<text x="${i}" y="${N + 0.5}" font-size="0.32" text-anchor="middle" fill="#3b48e0">${i}</text><text x="-0.25" y="${N - i + 0.11}" font-size="0.32" text-anchor="end" fill="#3b48e0">${i}</text>`;
+      if (!solo) o += `<text x="${i}" y="${N + 0.5}" font-size="0.32" text-anchor="middle" fill="#3b48e0">${i}</text><text x="-0.25" y="${N - i + 0.11}" font-size="0.32" text-anchor="end" fill="#3b48e0">${i}</text>`;
     }
     const st = strumento();
-    if ($('diagonali').checked) {
+    if (!solo && $('diagonali').checked) {
       // griglia di costruzione: cerchi iscritti nei blocchi (per 12: blocchi da 6 e da 4) …
       for (const d of [2, 3, 5]) {
         if (N % d) continue;
@@ -350,7 +354,7 @@
         o += `<line x1="${x0}" y1="${N - (k - x0)}" x2="${x1}" y2="${N - (k - x1)}" stroke="#8f9bf2" stroke-width="0.03"/>`;
       }
     }
-    if ($('archi').checked) {
+    if (!solo && $('archi').checked) {
       // i cerchi del raggio scelto, uno accanto all'altro: mostrano dove passa una curva di quel raggio
       const r = Math.max(1, raggio);
       for (let x = r; x <= N - r; x += 2 * r) for (let y = r; y <= N - r; y += 2 * r)
@@ -540,6 +544,7 @@
   $('b-rpiu').onclick = () => { raggio = Math.min(RAGGIO_MAX, raggio + 1); tutto(); };
   $('archi').addEventListener('change', disegna);
   $('diagonali').addEventListener('change', disegna);
+  $('solo').addEventListener('change', disegna);
   $('modello').innerHTML = '<option value="">nessuno</option>' +
     '<optgroup label="Con il disegno">' + MODELLI.map((m, i) => `<option value="${i}">${m.nome}</option>`).join('') + '</optgroup>' +
     '<optgroup label="Biblioteca · solo il nome">' + SOLO_NOME.map((n, i) => `<option value="n${i}">${n}</option>`).join('') + '</optgroup>';
