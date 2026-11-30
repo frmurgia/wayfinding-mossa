@@ -28,6 +28,8 @@
   .segno b { display: block; margin-top: 4px; font-size: 13px; }
   .segno small { color: var(--blu); font-size: 11px; }
   .vuoto { padding: 30px 16px; }
+  .sezione { font-size: 16px; letter-spacing: .08em; padding: 8px 12px; background: var(--blu); color: #fff; }
+  .sezione small { font-size: 12px; letter-spacing: 0; opacity: .85; }
 </style>
 </head>
 <body>
@@ -135,9 +137,15 @@
   }
 
   /* ---------- pagina ---------- */
-  function perCoppia() {
+  // segni della biblioteca: si riconoscono dal nome che gli danno gli studenti
+  const BIBLIOTECA = ['biblioteca', 'libri', 'libro', 'prestito', 'restituzione', 'silenzio', 'riviste', 'rivista',
+    'romanzi', 'romanzo', 'gialli', 'giallo', 'fantasy', 'fantascienza', 'poesia', 'storia', 'scienze', 'scienza',
+    'arte', 'fumetti', 'fumetto', 'sport', 'viaggi', 'viaggio', 'sardegna', 'generi', 'genere'];
+  const pulito = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const diBiblioteca = r => pulito(r.nome).split(/[^a-z0-9]+/).some(p => BIBLIOTECA.includes(p));
+  function perCoppia(elenco = righe) {
     const g = new Map();
-    for (const r of righe) {
+    for (const r of elenco) {
       const k = r.autori || '(senza nome)';
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(r);
@@ -146,9 +154,15 @@
   }
   function mostra() {
     if (!classe) { $('elenco').innerHTML = '<p class="vuoto">Scegli una classe.</p>'; return; }
-    const gruppi = perCoppia();
-    if (!gruppi.length) { $('elenco').innerHTML = '<p class="vuoto">Questa classe non ha ancora segni.</p>'; conteggio(); return; }
-    $('elenco').innerHTML = gruppi.map(([coppia, segni]) => {
+    if (!righe.length) { $('elenco').innerHTML = '<p class="vuoto">Questa classe non ha ancora segni.</p>'; conteggio(); return; }
+    const bib = righe.filter(diBiblioteca), scuola = righe.filter(r => !diBiblioteca(r));
+    const titolo = (t, k) => `<h2 class="sezione">${t} <small>· ${k} ${k === 1 ? 'segno' : 'segni'}</small></h2>`;
+    $('elenco').innerHTML = titolo('SCUOLA', scuola.length) + (scuola.length ? coppie(scuola) : '<p class="vuoto">Nessun segno.</p>') +
+      titolo('BIBLIOTECA', bib.length) + (bib.length ? coppie(bib) : '<p class="vuoto">Nessun segno della biblioteca.</p>');
+    conteggio();
+  }
+  function coppie(elenco) {
+    return perCoppia(elenco).map(([coppia, segni]) => {
       const ultimo = segni.reduce((m, s) => s.aggiornato > m ? s.aggiornato : m, '');
       return `<section class="coppia">
         <div class="testa"><h2>${testo(coppia).toUpperCase()}</h2><span>${segni.length} ${segni.length === 1 ? 'segno' : 'segni'} · ultima modifica ${ora(ultimo)}</span></div>
@@ -157,7 +171,6 @@
           <b>${testo(s.nome)}</b><small>${ora(s.aggiornato)}</small></div>`).join('')}</div>
       </section>`;
     }).join('');
-    conteggio();
   }
 
   // tutti i segni della classe in un file: una riga per coppia, una casella vuota tra un segno e l'altro
@@ -185,7 +198,7 @@
   };
   $('classe').addEventListener('change', () => apri($('classe').value));
 
-  window.consegne = { righe: () => righe, svgClasse };
+  window.consegne = { righe: () => righe, svgClasse, diBiblioteca };
   classi();
   // una classe nuova compare nell'elenco appena qualcuno salva il primo segno
   if (db) db.channel('docente-classi')
