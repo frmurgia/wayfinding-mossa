@@ -433,6 +433,29 @@
     }
     return d;
   }
+  // la gomma toglie solo il pezzo toccato: un punto (con i due lati che lo toccano) oppure un lato.
+  // Restituisce i pezzi di linea che restano. Cerchi, archi e linee di un solo lato spariscono interi.
+  function cancellaPezzo(t, p) {
+    const k = t.pts.length;
+    if (t.fissa || k < 3) return [];
+    const pezzo = ind => ({ pts: ind.map(i => t.pts[i]), r: ind.map(i => (t.r && t.r[i]) || 0), ...(t.l ? { l: t.l } : {}) });
+    const tutti = t.pts.map((_, i) => i), giro = da => tutti.map((_, i) => (da + i) % k);
+    // il punto più vicino, se il clic gli cade sopra
+    let j = -1, dp = 0.35;
+    t.pts.forEach((q, i) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < dp) { dp = d; j = i; } });
+    let resti;
+    if (j >= 0) resti = t.chiusa ? [giro(j + 1).slice(0, k - 1)] : [tutti.slice(0, j), tutti.slice(j + 1)];
+    else {
+      // altrimenti il lato più vicino
+      let m = 0, dm = Infinity;
+      for (let i = 0; i < (t.chiusa ? k : k - 1); i++) {
+        const d = distanzaDalTratto(p, { pts: [t.pts[i], t.pts[(i + 1) % k]], fissa: true });
+        if (d < dm) { dm = d; m = i; }
+      }
+      resti = t.chiusa ? [giro(m + 1)] : [tutti.slice(0, m + 1), tutti.slice(m + 1)];
+    }
+    return resti.filter(ind => ind.length >= 2).map(pezzo);
+  }
   function clic(p) {
     const s = seg(), st = strumento();
     if (st === 'raggio') {
@@ -446,7 +469,7 @@
       const soglia = Math.max(0.35, larga(seg()) / S.regole.lato / 2);
       let vicino = -1, dmin = soglia;
       s.tratti.forEach((t, i) => { const d = distanzaDalTratto(grezzo, t); if (d <= dmin) { dmin = d; vicino = i; } });
-      if (vicino >= 0) { s.tratti.splice(vicino, 1); }
+      if (vicino >= 0) s.tratti.splice(vicino, 1, ...cancellaPezzo(s.tratti[vicino], grezzo));
     } else if (st === 'arco') {
       if (arco.length === 0) arco = [p];
       else if (arco.length === 1) { if (!uguali(p, arco[0])) arco.push(p); }
