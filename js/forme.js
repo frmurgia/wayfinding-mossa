@@ -19,71 +19,13 @@
 
   /* ---------- pittogrammi monolinea su griglia 10×10 ---------- */
   /* ---------- i pittogrammi ----------
-     1. I segni scelti dalla classe: js/scelti.js (root.SEGNI_SCELTI), sempre presenti.
-     2. I segni che lo studente ha nella pagina di disegno: pittogrammi/index.html li salva nel
-        browser (localStorage, chiave CHIAVE_SEGNI) e qui si aggiungono in fondo all'elenco («Mio: …»).
-     Tutti sono polilinee su una griglia 10 × 10, con il loro spessore di linea. */
-  const CHIAVE_SEGNI = 'segni-della-scuola';
-
-  // la linea con gli angoli arrotondati: stessa funzione svolgi() di pittogrammi/index.html
-  function svolgi(t) {
-    const p = t.pts, r = t.r, k = p.length;
-    if (t.fissa || !r || k < 3) return p;
-    const out = [];
-    for (let i = 0; i < k; i++) {
-      const dentro = t.chiusa || (i > 0 && i < k - 1), rr = dentro ? (r[i] || 0) : 0;
-      const a = p[(i - 1 + k) % k], b = p[i], c = p[(i + 1) % k];
-      const la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]);
-      if (!rr || !la || !lc) { out.push(b); continue; }
-      const u = [(a[0] - b[0]) / la, (a[1] - b[1]) / la], v = [(c[0] - b[0]) / lc, (c[1] - b[1]) / lc];
-      const th = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
-      if (th < 1e-3 || PI - th < 1e-3) { out.push(b); continue; }
-      const maxA = !t.chiusa && i === 1 ? la : la / 2, maxC = !t.chiusa && i === k - 2 ? lc : lc / 2;
-      const tg = Math.tan(th / 2), d = Math.min(rr / tg, maxA, maxC), re = d * tg;
-      const bis = [u[0] + v[0], u[1] + v[1]], lb = Math.hypot(bis[0], bis[1]), dc = re / Math.sin(th / 2);
-      const cen = [b[0] + bis[0] / lb * dc, b[1] + bis[1] / lb * dc];
-      const a1 = Math.atan2(b[1] + u[1] * d - cen[1], b[0] + u[0] * d - cen[0]);
-      let da = Math.atan2(b[1] + v[1] * d - cen[1], b[0] + v[0] * d - cen[0]) - a1;
-      while (da > PI) da -= 2 * PI;
-      while (da < -PI) da += 2 * PI;
-      for (let j = 0; j <= 12; j++) out.push([cen[0] + re * Math.cos(a1 + da * j / 12), cen[1] + re * Math.sin(a1 + da * j / 12)]);
-    }
-    return out;
-  }
-
-  // un segno della pagina pittogrammi -> pittogramma di PIEGA
-  //   tratti: polilinee su griglia 10 × 10 · linea: spessore in unità di quella griglia · mm: lato vero del segno
-  function daSegno(s, regole) {
-    const N = regole.lati === 10 ? 10 : 12, lato = +regole.lato || 5, k = 10 / N;
-    const propria = (s.tratti.find(t => t && t.l > 0) || {}).l;
-    const largaMm = +s.linea || propria || +regole.linea || 2;
-    const tratti = [];
-    for (const t of s.tratti || []) {
-      if (!t || !Array.isArray(t.pts) || !t.pts.length) continue;
-      const pts = svolgi(t).map(p => [p[0] * k, p[1] * k]);
-      // un punto solo diventa un trattino cortissimo: con le estremità tonde resta un pallino
-      if (pts.length === 1) pts.push([pts[0][0] + 0.02, pts[0][1]]);
-      tratti.push({ pts, chiusa: !!t.chiusa });
-    }
-    return { nome: String(s.nome || 'Segno').trim() || 'Segno', tratti, linea: largaMm / lato * k, mm: N * lato, idSegno: s.id };
-  }
-
+     Solo i segni scelti dalla classe: js/scelti.js (root.SEGNI_SCELTI),
+     polilinee su una griglia 10 × 10 con il loro spessore di linea. */
   const GLIFI = { nessuno: { nome: '— nessuno —', tratti: [] } };
   const SCELTI = root.SEGNI_SCELTI || (typeof require === 'function' ? require('./scelti.js') : []);
   for (const s of SCELTI) GLIFI[s.id] = { nome: s.nome, tratti: s.tratti, linea: s.linea, mm: s.mm, idSegno: 'scelto-' + s.id };
   // il segno proposto quando si sceglie una forma: il primo dei scelti
   const GLIFO_INIZIALE = SCELTI.length ? SCELTI[0].id : 'nessuno';
-  (function leggiSegni() {
-    let m = null;
-    try { m = JSON.parse(root.localStorage.getItem(CHIAVE_SEGNI)); } catch (e) { /* senza memoria (o in node) non ci sono segni */ }
-    if (!m || !Array.isArray(m.segni)) return;
-    const regole = Object.assign({ linea: 2, lato: 5, lati: 12 }, m.regole || {});
-    m.segni.forEach((s, i) => {
-      if (!s || !Array.isArray(s.tratti) || !s.tratti.length) return;
-      GLIFI['s' + i] = daSegno(s, regole);
-      GLIFI['s' + i].nome = 'Mio: ' + GLIFI['s' + i].nome;
-    });
-  })();
   const idDelSegno = (idSegno) => Object.keys(GLIFI).find(k => GLIFI[k].idSegno === idSegno) || null;
 
   // pittogramma -> tratti in mm (centro, lato, rotazione in gradi)

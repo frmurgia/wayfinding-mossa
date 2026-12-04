@@ -6,14 +6,14 @@ Dal pittogramma disegnato dagli studenti al pezzo da stampare in 3D **a solo rie
 
 | Pagina | A cosa serve |
 |---|---|
-| `pittogrammi/index.html` | gli studenti disegnano i segni sulla griglia (salvataggio su Supabase, tabella `pittogrammi_segni`). In alto il collegamento a PIEGA; il pulsante **STAMPA E PIEGA** apre PIEGA con il proprio segno |
+| `pittogrammi/index.html` | gli studenti disegnano i segni sulla griglia (salvataggio su Supabase, tabella `pittogrammi_segni`). In alto il collegamento a PIEGA |
 | `pittogrammi/docente.html` | la pagina del docente |
 | `index.html` (PIEGA) | 1 pezzo piatto (forma) · 2 trama e stampa · 3 pieghe · 4 esporta. In alto: **← Disegna i pittogrammi** e **Guida** |
 
 ### I pittogrammi di PIEGA
-- **I 23 scelti dalla classe** sono in `js/scelti.js` e compaiono sempre nei menu «Pittogramma». Il file si rigenera dagli SVG (griglia 12 × 12, linea 0,4) con `node tools/importa-scelti.js "<cartella degli SVG>"`. I nomi degli autori non vengono pubblicati.
-- **Un segno proprio**: la pagina di disegno salva i segni nel browser (`localStorage`, chiave `segni-della-scuola`); PIEGA li legge all’avvio (`js/forme.js`, `daSegno`) e li aggiunge in fondo al menu come «Mio: …». Con `index.html?segno=<id>` (pulsante STAMPA E PIEGA) parte da quel segno. Si vedono solo i segni salvati su quel computer.
+- Nei menu «Pittogramma» ci sono **solo i 23 scelti dalla classe**, in `js/scelti.js`. Il file si rigenera dagli SVG (griglia 12 × 12, linea 0,4) con `node tools/importa-scelti.js "<cartella degli SVG>"`. I nomi degli autori non vengono pubblicati.
 - Sulla tessera il segno ha la misura vera (segno 60 mm → tessera 76 mm) e la linea resta in proporzione al disegno.
+- Le due pagine hanno lo stesso stile (`css/stile.css` riprende colori e carattere di `pittogrammi/index.html`) e un collegamento l’una all’altra.
 
 ### Forme
 Tessera piatta · tessera a clip sul bordo · targhetta a bandiera da porta · segnale a bandiera · molletta / appendiporta · fascia per colonna · piastra con una piega.
@@ -46,13 +46,12 @@ Per rigenerarli dopo una modifica alle forme: `node tools/esporta-esempi.js`.
 |---|---|
 | `js/trama.js` | generatore delle trame (griglia, rombi, triangoli, nido d’ape, onde), bordo, zone cerniera, parti piene, fori, rilievi, estrusione |
 | `js/piega.js` | motore di piegatura: regioni, albero delle pieghe, curvatura con raggio reale, fasi |
-| `js/forme.js` | forme parametriche, lettura dei segni degli studenti, preimpostazioni delle forme |
+| `js/forme.js` | forme parametriche, preimpostazioni delle forme |
 | `js/scelti.js` | i 23 pittogrammi scelti dalla classe (generato) |
 | `js/app.js` | interfaccia (three.js r147) |
 | `js/contenuti.js` | testo della Guida |
 | `js/stl.js` | scrittura STL |
 
-La funzione `svolgi()` (angoli arrotondati) è la stessa in `pittogrammi/index.html` e in `js/forme.js`: se cambia in una, va cambiata nell’altra.
 
 ## Note e limiti
 - La simulazione è geometrica: la lunghezza della trama si conserva lungo la curva, ma non calcola il ritorno elastico né le collisioni tra parti.

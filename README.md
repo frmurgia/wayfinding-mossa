@@ -8,8 +8,7 @@ La classe disegna i pittogrammi della biblioteca e della scuola e li trasforma i
 ## Cosa si fa nel sito
 
 - **Pittogrammi** (`pittogrammi/`) — ogni coppia disegna i suoi segni sulla griglia; il lavoro si salva e la classe vede i segni di tutti.
-- **STAMPA E PIEGA** — dal proprio segno si passa a PIEGA (la pagina principale): il segno è già su una tessera, alla sua misura.
-- **PIEGA** — scegli la forma (tessera, clip sul bordo, targhetta da porta, segnale a bandiera, appendiporta, fascia per colonna), guardi il pezzo piegarsi in 3D ed esporti l’STL.
+- **PIEGA** (la pagina principale) — scegli uno dei 23 pittogrammi scelti dalla classe e la forma (tessera, clip sul bordo, targhetta da porta, segnale a bandiera, appendiporta, fascia per colonna), guardi il pezzo piegarsi in 3D ed esporti l’STL.
 - **Guida** — stampa, piegatura con acqua calda, regole di progetto.
 
 ## Come stampare
@@ -108,6 +107,6 @@ L’acqua calda la gestisce il docente; pinze o guanti per immergere i pezzi.
 
 ## Per chi modifica il progetto
 
-- PIEGA si apre anche con doppio clic su `index.html`, senza internet. I segni però si leggono dal browser: conviene aprire tutto dal sito o da un server locale.
-- `node tools/esporta-esempi.js` rigenera gli STL e i cartamodelli in `esempi/` (senza pittogramma: i segni stanno nel browser degli studenti).
+- PIEGA si apre anche con doppio clic su `index.html`, senza internet.
+- `node tools/esporta-esempi.js` rigenera gli STL e i cartamodelli in `esempi/`.
 - Dettagli sul codice e sulle schede in [LEGGIMI.md](LEGGIMI.md).

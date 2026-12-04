@@ -30,7 +30,7 @@
   cont.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#eeede9');
+  scene.background = new THREE.Color('#f4f4fb');
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 50000);
   camera.up.set(0, 0, 1);
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -559,12 +559,12 @@
     const passi = V2.k > 4 ? 5 : 10;
     for (let x = Math.floor(x0 / passi) * passi; x <= x1; x += passi) {
       const sx = aSchermo(x, 0)[0];
-      ctx.strokeStyle = x % 50 === 0 ? '#e2e0da' : '#f1f0ec'; ctx.lineWidth = 1;
+      ctx.strokeStyle = x % 50 === 0 ? '#c9cdf7' : '#e9ebfc'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, ch); ctx.stroke();
     }
     for (let y = Math.floor(y0 / passi) * passi; y <= y1; y += passi) {
       const sy = aSchermo(0, y)[1];
-      ctx.strokeStyle = y % 50 === 0 ? '#e2e0da' : '#f1f0ec';
+      ctx.strokeStyle = y % 50 === 0 ? '#c9cdf7' : '#e9ebfc';
       ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(cw, sy); ctx.stroke();
     }
     // regioni
@@ -909,7 +909,7 @@
     $('sovrapposto').querySelector('.foglio').scrollTop = 0;
   }
 
-  /* ----------------------------------------- il segno dello studente */
+  /* ------------------------------------------- il pittogramma scelto */
   // sulla tessera il segno ha la stessa misura con cui è stato disegnato (margine di 8 mm per lato)
   function apriSegno(id) {
     const g = Forme.GLIFI[id];
@@ -1040,11 +1040,9 @@
   collega();
   impostaStrumento('sel');
   ridimensiona();
-  // dalla pagina di disegno si arriva con ?segno=<id del segno>: si parte da quel segno sulla sua tessera.
-  // Senza, si parte dal primo dei pittogrammi scelti dalla classe.
-  const chiesto = new URLSearchParams(location.search).get('segno');
+  // si parte dal primo dei pittogrammi scelti dalla classe, sulla sua tessera
   S.progresso = 1;
-  if (!apriSegno((chiesto && Forme.idDelSegno(chiesto)) || Forme.glifoIniziale())) caricaEsempio('tessera', { progresso: 1 });
+  if (!apriSegno(Forme.glifoIniziale())) caricaEsempio('tessera', { progresso: 1 });
   requestAnimationFrame(ciclo);
   window.PIEGA = { S, caricaEsempio, apriSegno, inquadra };
 })();

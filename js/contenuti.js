@@ -8,8 +8,8 @@
 
     <h2>Il percorso</h2>
     <ol class="passi">
-      <li><b>Pittogramma.</b> Disegna il segno nella pagina dei pittogrammi e premi <b>STAMPA E PIEGA</b>.</li>
-      <li><b>Pezzo.</b> Qui il segno è già su una tessera. In “1 · Pezzo piatto” puoi scegliere un’altra forma: clip, targhetta, bandiera, appendiporta.</li>
+      <li><b>Pittogramma.</b> In “1 · Pezzo piatto” scegli uno dei pittogrammi scelti dalla classe.</li>
+      <li><b>Pezzo.</b> Il segno è già su una tessera. Puoi scegliere un’altra forma: clip, targhetta, bandiera, appendiporta.</li>
       <li><b>Pieghe.</b> Guarda il pezzo chiudersi e controlla che il segno resti leggibile.</li>
       <li><b>Stampa.</b> Scarica “STL da stampare”. Il segno in rilievo si stampa con un cambio colore.</li>
       <li><b>Acqua calda.</b> Si ammorbidisce la zona di piega e si piega su una dima.</li>

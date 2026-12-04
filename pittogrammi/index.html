@@ -139,9 +139,7 @@
       <div class="fila">
         <button id="b-svg">QUESTO SEGNO (SVG)</button>
         <button id="b-stl">PER TINKERCAD (STL)</button>
-        <button id="b-piega" class="pieno">STAMPA E PIEGA</button>
       </div>
-      <p class="nota">Stampa e piega: porta questo segno nella pagina dove si prepara il pezzo da stampare in 3D.</p>
     </div>
     </div>
   </div>
@@ -638,14 +636,6 @@
   const serveDisegno = () => vuoto(seg()) ? (alert('Prima disegna qualcosa.'), true) : false;
   $('b-svg').onclick = () => { if (!serveDisegno() && !servonoAutori()) scarica(svgSegno(seg()), conAutori(nomeFile(seg().nome)) + '.svg', 'image/svg+xml'); };
   $('b-stl').onclick = () => { if (!serveDisegno() && !servonoAutori()) scarica(stl(triangoli(seg())), conAutori(nomeFile(seg().nome)) + '.stl', 'model/stl'); };
-  // apre PIEGA (la pagina principale del sito) con questo segno: PIEGA legge i segni salvati in questo browser
-  $('b-piega').onclick = () => {
-    if (serveDisegno()) return;
-    chiudi(); tutto();
-    try { localStorage.setItem(CHIAVE, JSON.stringify(S)); }
-    catch (e) { return alert('Questo browser non lascia salvare il lavoro: PIEGA non può leggere il segno.'); }
-    location.href = '../index.html?segno=' + encodeURIComponent(seg().id);
-  };
 
   /* ---------- salvataggio condiviso (Supabase) ----------
      Ogni segno è una riga della tabella pittogrammi_segni. I segni della coppia si salvano
