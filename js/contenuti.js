@@ -1,82 +1,18 @@
-/* Testi delle schede Agganci e Guida */
+/* Testo della scheda Guida */
 (function (root) {
   'use strict';
 
-  const lastra = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#8fa3b0"/>
-    ${Array.from({ length: Math.floor(w / 7) }, (_, i) => `<rect x="${x + 3 + i * 7 + (i % 3)}" y="${y + 3 + (i * 5) % (h - 6)}" width="3" height="2" fill="${['#e9e3d0', '#d6423a', '#2f64c8', '#f1d82a', '#4f9a62'][i % 5]}" opacity=".8"/>`).join('')}`;
-  const FIG = {
-    A: `<svg viewBox="0 0 200 150"><text x="10" y="16" font-size="10" fill="#6f706c">sezione</text>
-      ${lastra(10, 74, 180, 18)}<rect x="56" y="74" width="8" height="18" fill="#f5f4f0"/><rect x="136" y="74" width="8" height="18" fill="#f5f4f0"/>
-      <path d="M60 30 H140 M60 30 V74 M140 30 V74" stroke="#f1d82a" stroke-width="5" fill="none" stroke-linejoin="round"/>
-      <path d="M60 30 H140" stroke="#1d1d1b" stroke-width="1"/>
-      <path d="M57.5 72 V93 L53 96 L57 108 H63 L67 96 L62.5 93 V72Z M137.5 72 V93 L133 96 L137 108 H143 L147 96 L142.5 93 V72Z" fill="#f1d82a" stroke="#1d1d1b" stroke-width=".8"/>
-      <path d="M60 96 V108 M140 96 V108" stroke="#fff" stroke-width="1.2"/>
-      <text x="70" y="132" font-size="9" fill="#1d1d1b">l’arpione si stringe, passa</text><text x="70" y="143" font-size="9" fill="#1d1d1b">e si riapre dietro la lastra</text></svg>`,
-    B: `<svg viewBox="0 0 200 150"><text x="10" y="16" font-size="10" fill="#6f706c">sezione</text>
-      ${lastra(10, 62, 140, 22)}
-      <path d="M30 58 H150 A15 15 0 0 1 150 88 H104" stroke="#f1d82a" stroke-width="5" fill="none"/>
-      <path d="M30 58 H150 A15 15 0 0 1 150 88 H104" stroke="#1d1d1b" stroke-width=".8" fill="none"/>
-      <path d="M60 40 h40 m-10 -8 l10 8 -10 8" stroke="#1d1d1b" stroke-width="3" fill="none"/>
-      <text x="40" y="120" font-size="9" fill="#1d1d1b">raggio interno = ½ spessore lastra</text>
-      <text x="40" y="132" font-size="9" fill="#1d1d1b">si piega usando la lastra come dima</text></svg>`,
-    C: `<svg viewBox="0 0 200 150"><text x="10" y="16" font-size="10" fill="#6f706c">vista dall’alto dell’angolo</text>
-      <path d="M40 130 V40 H170" stroke="#e9e8e3" stroke-width="7" fill="none"/>
-      <path d="M40 130 V40 H170" stroke="#9da3a6" stroke-width="1" fill="none"/>
-      <rect x="95" y="36" width="8" height="8" fill="#fff"/>
-      <path d="M36 128 V30 A4 4 0 0 1 40 26 H95 A3 3 0 0 1 99 29 V48" stroke="#1d1d1b" stroke-width="3" fill="none"/>
-      <text x="60" y="20" font-size="9" fill="#1d1d1b">aletta</text><text x="104" y="58" font-size="9" fill="#1d1d1b">gancio nell’asola</text>
-      <text x="48" y="90" font-size="9" fill="#6f706c">parete A</text><text x="120" y="32" font-size="9" fill="#6f706c">parete B</text></svg>`,
-    E: `<svg viewBox="0 0 200 150"><text x="10" y="16" font-size="10" fill="#6f706c">sezione</text>
-      ${lastra(10, 88, 180, 22)}
-      <rect x="30" y="80" width="140" height="8" fill="#f1d82a"/><path d="M30 80 H170 M30 88 H170" stroke="#1d1d1b" stroke-width=".6"/>
-      <rect x="66" y="80" width="12" height="8" fill="#f1d82a" stroke="#1d1d1b" stroke-width=".8"/><rect x="122" y="80" width="12" height="8" fill="#f1d82a" stroke="#1d1d1b" stroke-width=".8"/>
-      <rect x="56" y="70" width="88" height="10" fill="#1d1d1b"/><rect x="70" y="80" width="4" height="7" fill="#1d1d1b"/><rect x="126" y="80" width="4" height="7" fill="#1d1d1b"/>
-      <text x="40" y="40" font-size="9" fill="#1d1d1b">pittogramma nero</text><path d="M80 44 V68" stroke="#1d1d1b" stroke-width=".8"/>
-      <text x="40" y="132" font-size="9" fill="#1d1d1b">perni nei fori con anello pieno;</text><text x="40" y="143" font-size="9" fill="#1d1d1b">il retro resta piatto sulla lastra</text></svg>`,
-    F: `<svg viewBox="0 0 200 150"><text x="10" y="16" font-size="10" fill="#6f706c">vista dall’alto</text>
-      <rect x="30" y="24" width="140" height="112" fill="#f1d82a"/>
-      ${Array.from({ length: 7 }, (_, i) => Array.from({ length: 5 }, (_, j) => `<rect x="${36 + i * 19.5}" y="${30 + j * 20.5}" width="15" height="15" fill="#f5f4f0"/>`).join('')).join('')}
-      <rect x="55.5" y="50.5" width="15" height="15" fill="#1d1d1b"/><rect x="114" y="91.5" width="15" height="15" fill="#1d1d1b"/>
-      <path d="M63 58 L121 99" stroke="#1d1d1b" stroke-width="6" stroke-linecap="round"/>
-      <text x="30" y="148" font-size="9" fill="#1d1d1b">perni quadrati nelle celle: il segno va dove vuoi</text></svg>`,
-    D: `<svg viewBox="0 0 200 150"><text x="10" y="16" font-size="10" fill="#6f706c">sezione</text>
-      <rect x="20" y="70" width="160" height="40" fill="#d9d6cf"/>
-      <path d="M30 66 H170" stroke="#f2f1ec" stroke-width="6"/><path d="M30 63 H170 M30 69 H170" stroke="#9da3a6" stroke-width=".8"/>
-      <rect x="88" y="62" width="24" height="8" fill="#1d1d1b" opacity=".25"/>
-      <path d="M92 56 H108 L106 62 H94Z" fill="#6f706c"/><path d="M98 62 V100 L100 104 L102 100 V62" fill="#6f706c"/>
-      <text x="40" y="132" font-size="9" fill="#1d1d1b">anello pieno attorno al foro</text></svg>`
-  };
-
-  function agganci(AGGANCI) {
-    return `<h1>Agganci</h1>
-    <p class="sottotitolo">Come si tiene insieme il sistema: resistente ma semplice. Quattro soluzioni, dalla più “di sistema” alla più universale.
-    Le misure sono un punto di partenza da verificare con un provino.</p>
-    ${AGGANCI.map(a => `<div class="aggancio-carta">${FIG[a.id] || ''}<div>
-      <h3><span class="lettera">${a.id}</span>${a.nome}</h3>
-      <p>${a.come}</p>
-      <dl><dt>Collega</dt><dd>${a.dove}</dd><dt>Misure</dt><dd>${a.misure}</dd><dt>Pro</dt><dd>${a.pro}</dd><dt>Contro</dt><dd>${a.contro}</dd></dl>
-    </div></div>`).join('')}
-    <h2>La griglia delle asole è il sistema</h2>
-    <p>Proposta: tutte le lastre in plastica riciclata hanno le asole fresate a <b>passo fisso di 60 mm</b> (il modulo 1u).
-    Così qualsiasi modulo progettato dalla classe (1u, 2u, 3u…) si aggancia in qualsiasi punto di qualsiasi lastra,
-    e i moduli si possono spostare quando cambia la destinazione di un’aula. Le lastre si appendono o si avvitano a muro.</p>
-    <h2>Provino consigliato (lezione 5)</h2>
-    <p>Stampare una striscia con 5 arpioni di larghezza diversa (10,0 · 10,3 · 10,6 · 10,9 · 11,2 mm) e una lastrina con 5 asole uguali:
-    si sceglie la coppia che entra con una spinta decisa e non esce tirando.</p>`;
-  }
-
   function guida() {
     return `<h1>Guida</h1>
-    <p class="sottotitolo">Dal foglio di carta al cartello appeso: come si usa PIEGA durante il laboratorio.</p>
+    <p class="sottotitolo">Dal pittogramma disegnato sulla griglia al cartello della biblioteca.</p>
 
     <h2>Il percorso</h2>
     <ol class="passi">
-      <li><b>Carta.</b> Pittogrammi su griglia 10 × 10, un solo spessore di linea. Cartamodello del modulo: si ritaglia e si piega.</li>
-      <li><b>CAD.</b> Si disegna il pezzo <i>piatto</i> (Fusion, Onshape, Tinkercad…) e si esporta in STL o STEP.</li>
-      <li><b>PIEGA.</b> Si carica il file, si tracciano le linee di piega e si controlla se l’oggetto piegato funziona.</li>
-      <li><b>Stampa.</b> Solo la trama del riempimento: leggera, flessibile, veloce.</li>
+      <li><b>Pittogramma.</b> Disegna il segno nella pagina dei pittogrammi e premi <b>STAMPA E PIEGA</b>.</li>
+      <li><b>Pezzo.</b> Qui il segno è già su una tessera. In “1 · Pezzo piatto” puoi scegliere un’altra forma: clip, targhetta, bandiera, appendiporta.</li>
+      <li><b>Pieghe.</b> Guarda il pezzo chiudersi e controlla che il segno resti leggibile.</li>
+      <li><b>Stampa.</b> Scarica “STL da stampare”. Il segno in rilievo si stampa con un cambio colore.</li>
       <li><b>Acqua calda.</b> Si ammorbidisce la zona di piega e si piega su una dima.</li>
-      <li><b>Lastra.</b> Il modulo si aggancia alla lastra in plastica riciclata fresata a CNC.</li>
     </ol>
 
     <h2>Usare PIEGA</h2>
@@ -108,8 +44,7 @@
       <tr><td>Larghezza linea riempimento</td><td>0,6 mm</td><td>0,6 mm</td><td>0,6 mm</td></tr>
       <tr><td>Rombi</td><td>Griglia, angolo 45°</td><td>Griglia, angolo 45°</td><td>Direzioni linee riempimento [30,150]</td></tr>
     </table>
-    <p class="box-attenzione">Usa trame <b>uguali in ogni strato</b> (griglia, triangoli, nido d’ape 2D). Giroide, nido d’ape 3D e “rettilineo” cambiano direzione da uno strato all’altro: le linee si toccano poco e il pezzo si delamina quando lo pieghi.
-    In PIEGA scegli “Come trama” dopo aver caricato il file per vedere un’anteprima.</p>
+    <p class="box-attenzione">Usa trame <b>uguali in ogni strato</b> (griglia, triangoli, nido d’ape 2D). Giroide, nido d’ape 3D e “rettilineo” cambiano direzione da uno strato all’altro: le linee si toccano poco e il pezzo si delamina quando lo pieghi.</p>
 
     <h2>Primo strato e ritrazioni</h2>
     <p>Una trama è fatta di centinaia di celle: lo slicer fa un giro attorno a ogni buco e tra un giro e l’altro <b>si sposta e ritrae</b>.
@@ -146,7 +81,7 @@
     </table>
     <ol>
       <li>Immergi solo la zona di piega (pinza o guanto), oppure usa un phon al massimo sulla linea.</li>
-      <li>Appoggia il pezzo sulla <b>dima</b>: quasi sempre una forma curva con il raggio scelto in PIEGA — un tubo in PVC, un barattolo, un manico di scopa, un rotolo di cartone. Per la clip a U, la lastra stessa.</li>
+      <li>Appoggia il pezzo sulla <b>dima</b>: quasi sempre una forma curva con il raggio scelto in PIEGA — un tubo in PVC, un barattolo, un manico di scopa, un rotolo di cartone. Per la clip a U, il ripiano o la lastra stessa.</li>
       <li>Piega di 3–5° oltre l’angolo voluto: la plastica torna un po’ indietro.</li>
       <li>Tieni fermo e raffredda in acqua fredda (5 s). Se sbagli, riscaldi e rifai.</li>
     </ol>
@@ -162,18 +97,9 @@
       <li><b>Scarichi agli angoli:</b> dove due pieghe si incontrano, togli materiale (pianta a croce) o le pareti si scontrano.</li>
       <li><b>Pieno solo dove serve:</b> ganci, linguette, anelli attorno ai fori. Il resto è trama.</li>
       <li><b>Spessore:</b> 6–10 strati da 0,2 mm (1,2–2 mm). Più spesso = più rigido, ma più difficile da piegare.</li>
-      <li><b>Pittogrammi a parte:</b> il segno nero si stampa separato e si innesta con perni nei fori della tessera. Sta sopra la trama: usa pieghe <b>−</b> se deve restare all’esterno.</li>
-    </ul>
-
-    <h2>Il sistema modulare (proposta)</h2>
-    <table class="tab">
-      <tr><th>Modulo</th><th>Misura</th><th>Uso</th></tr>
-      <tr><td>1u</td><td>60 × 60 mm</td><td>pittogramma, freccia, numero</td></tr>
-      <tr><td>2u, 3u</td><td>120 / 180 × 60 mm</td><td>nome dell’aula, parola breve</td></tr>
-      <tr><td>Lastra</td><td>multipli di 60 mm, spessore 6 mm</td><td>plastica riciclata, asole a passo 60 mm fresate a CNC</td></tr>
-    </table>
-    <p>File e codice: la cartella del progetto contiene <code>esempi/</code> con gli STL pronti da stampare e <code>LEGGIMI.md</code>.</p>`;
+      <li><b>Pittogramma:</b> in rilievo sul pezzo (un pezzo solo, cambio colore) oppure stampato a parte e innestato con i perni. Se il segno è fatto di più parti staccate conviene il rilievo. Sta sopra la trama: usa pieghe <b>−</b> se deve restare all’esterno.</li>
+    </ul>`;
   }
 
-  root.Contenuti = { agganci, guida };
+  root.Contenuti = { guida };
 })(typeof self !== 'undefined' ? self : globalThis);

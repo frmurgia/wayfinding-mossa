@@ -33,12 +33,10 @@ button, select, input { font: inherit; color: inherit; }
 .marchio b { font-size: 18px; letter-spacing: .14em; display: block; line-height: 1; }
 .marchio small { color: #b9b9b2; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .schede { display: flex; gap: 4px; }
-.schede button {
+.schede button, .schede a {
   background: transparent; border: 0; color: #e6e6e0; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: 600;
 }
-.schede button:hover { background: #33332f; }
-.schede .presenta { background: var(--giallo); color: var(--inchiostro); }
-.schede .presenta:hover { background: #ffe94d; }
+.schede button:hover, .schede a:hover { background: #33332f; }
 
 /* layout */
 #app { flex: 1; display: flex; min-height: 0; }
@@ -89,14 +87,6 @@ button.primario:hover { background: #3a3a36; }
 .segmenti button.attivo { background: var(--inchiostro); color: #fff; }
 .segmenti.piccoli { margin: 0; }
 .segmenti.piccoli button { padding: 4px 8px; font-size: 11.5px; }
-
-.drop {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px; border: 2px dashed var(--linea);
-  border-radius: 6px; cursor: pointer; text-align: center; background: var(--carta2);
-}
-.drop input { display: none; }
-.drop span { color: var(--grigio); font-size: 11.5px; }
-.drop.sopra { border-color: var(--inchiostro); background: #fff8c4; }
 
 .colori { display: flex; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
 .colori > div > span { font-size: 11px; color: var(--grigio); display: block; margin-bottom: 4px; }
@@ -164,22 +154,6 @@ input[type=range] { accent-color: var(--inchiostro); width: 100%; }
 .foglio h3 { font-size: 14px; margin: 14px 0 6px; }
 .foglio p, .foglio li { font-size: 14px; line-height: 1.55; }
 .foglio .sottotitolo { color: var(--grigio); font-size: 14px; margin: 0 0 18px; }
-.carte { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-.carta { border: 1px solid var(--linea); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; background: var(--carta2); }
-.carta .anteprima { aspect-ratio: 4 / 3; background: #eeede9; display: grid; place-items: center; color: var(--grigio); font-size: 12px; }
-.carta .anteprima img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.carta .corpo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.carta .lezione { font-size: 11px; color: var(--grigio); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.carta h3 { margin: 0; font-size: 16px; }
-.carta p { margin: 0; font-size: 13px; line-height: 1.45; flex: 1; }
-.carta .tag { font-size: 12px; background: #fff; border: 1px solid var(--linea); border-radius: 3px; padding: 3px 6px; align-self: flex-start; }
-.carta .riga-bottoni button { flex: 1; }
-.aggancio-carta { display: grid; grid-template-columns: 200px 1fr; gap: 18px; border-top: 1px solid var(--linea); padding: 18px 0; }
-.aggancio-carta svg { width: 100%; height: auto; background: var(--carta2); border-radius: 6px; }
-.aggancio-carta h3 { margin-top: 0; font-size: 18px; }
-.aggancio-carta dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 8px 0 0; font-size: 13.5px; }
-.aggancio-carta dt { color: var(--grigio); }
-.aggancio-carta dd { margin: 0; }
 .lettera { display: inline-grid; place-items: center; width: 28px; height: 28px; background: var(--giallo); font-weight: 800; border-radius: 3px; margin-right: 8px; }
 table.tab { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 table.tab th, table.tab td { border-bottom: 1px solid var(--linea); padding: 7px 8px; text-align: left; vertical-align: top; }
@@ -188,23 +162,6 @@ table.tab th { background: var(--carta2); font-weight: 700; }
 .passi li { counter-increment: p; border: 1px solid var(--linea); border-radius: 6px; padding: 12px 14px 12px 46px; position: relative; background: var(--carta2); font-size: 13.5px; }
 .passi li::before { content: counter(p); position: absolute; left: 12px; top: 12px; width: 24px; height: 24px; display: grid; place-items: center; background: var(--inchiostro); color: #fff; font-weight: 700; border-radius: 3px; }
 .box-attenzione { border-left: 4px solid var(--giallo); background: #fffbe0; padding: 10px 14px; border-radius: 0 6px 6px 0; }
-
-/* presentazione */
-body.presentazione #pannello, body.presentazione #vista2d, body.presentazione .testata,
-body.presentazione #hud, body.presentazione #strumenti3d { display: none; }
-body.presentazione #vista3d { background: #f2f1ed; }
-body.presentazione #barraPiega { bottom: 22px; left: auto; right: 22px; transform: none; width: 360px; }
-#didascalia {
-  position: fixed; left: 28px; bottom: 28px; width: min(520px, calc(100% - 420px)); z-index: 20; background: rgba(255,255,255,.95);
-  border-radius: 8px; padding: 20px 24px; box-shadow: 0 10px 40px rgba(0,0,0,.12); border-top: 6px solid var(--giallo);
-}
-.did-testa { display: flex; justify-content: space-between; font-size: 12px; color: var(--grigio); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-#didTitolo { font-size: 34px; margin: 6px 0 8px; letter-spacing: -.02em; line-height: 1.05; }
-#didTesto { font-size: 16px; line-height: 1.5; margin: 0 0 12px; }
-.did-aggancio { font-size: 13.5px; background: var(--carta2); padding: 6px 10px; border-radius: 4px; }
-.did-aggancio b { background: var(--inchiostro); color: #fff; padding: 1px 6px; border-radius: 3px; margin-right: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
-.did-comandi { display: flex; gap: 6px; margin-top: 14px; }
-.did-comandi button:last-child { margin-left: auto; }
 
 #attesa {
   position: fixed; right: 18px; top: 64px; background: var(--inchiostro); color: #fff; padding: 8px 14px; border-radius: 999px; z-index: 60;
@@ -221,17 +178,8 @@ body.presentazione #barraPiega { bottom: 22px; left: auto; right: 22px; transfor
   .marchio small { display: none; }
   .schede button { padding: 6px 8px; }
   #hud { right: 12px; top: 52px; }
-  .aggancio-carta { grid-template-columns: 1fr; }
-  #didascalia { width: calc(100% - 32px); left: 16px; bottom: 100px; }
-  body.presentazione #barraPiega { width: calc(100% - 32px); right: 16px; bottom: 16px; }
   .suggerimento { display: none; }
 }
 
-/* scheda pittogrammi */
-.glifi { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.glifo { border: 1px solid var(--linea); border-radius: 8px; padding: 10px; background: var(--carta2); display: flex; flex-direction: column; gap: 8px; }
-.glifo .disegno { background: #fff; border-radius: 4px; aspect-ratio: 1; }
-.glifo .disegno svg { width: 100%; height: 100%; display: block; }
-.glifo b { font-size: 13px; }
-.glifo .riga-bottoni { margin-top: 0; }
-.glifo .riga-bottoni button { flex: 1; padding: 4px 6px; font-size: 12px; }
+/* collegamento alla pagina dei pittogrammi, nella testata */
+.schede a { text-decoration: none; display: inline-flex; align-items: center; }

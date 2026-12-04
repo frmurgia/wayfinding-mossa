@@ -3,22 +3,20 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const { FORME, ESEMPI, COLORI, AGGANCI } = Forme;
+  const { FORME, ESEMPI, COLORI } = Forme;
   const $ = (id) => document.getElementById(id);
   const RAD = Math.PI / 180;
 
   /* ------------------------------------------------------------------ stato */
   const S = {
-    sorgente: 'forma', forma: 'cestino', par: Forme.parametriDefault('cestino'),
-    file: null, modoFile: 'solido',
+    forma: 'tessera', par: Forme.parametriDefault('tessera'),
     trama: { tipo: 'nido', passo: 8, larghezza: 1.2, angolo: 0, bordo: 2.4 },
-    strati: 8, hStrato: 0.2, rilievo: { w: 3.2, h: 1.6 }, pittogramma: 'separato', cerniere: false,
+    strati: 8, hStrato: 0.2, rilievo: { w: 2, h: 1.6 }, lineaAuto: 0, pittogramma: 'rilievo', cerniere: false,
     colore: 'bianco', coloreRilievo: 'nero',
     spec: null, pieghe: [], base: [0, 0],
     progresso: 1, fasi: true, play: false, dir: 1, attesaFine: 0, loop: false,
     geom: null, modello: null, mostraRif: true, esempio: null,
-    sel: -1, strumento: 'sel',
-    pres: { attiva: false, idx: 0, pausa: false }
+    sel: -1, strumento: 'sel'
   };
   const spessore = () => +(S.strati * S.hStrato).toFixed(3);
   const clona = (o) => JSON.parse(JSON.stringify(o));
@@ -138,7 +136,6 @@
 
   /* ----------------------------------------------------------- pipeline */
   function costruisciSpec() {
-    if (S.sorgente !== 'forma') { S.spec = null; return; }
     const vecchie = S.pieghe;
     S.spec = FORME[S.forma].costruisci(S.par, spessore());
     const nuove = clona(S.spec.pieghe || []);
@@ -149,27 +146,21 @@
     }
     S.pieghe = nuove;
     S.base = (S.spec.base || [0, 0]).slice();
+    // la linea del segno segue la misura del pittogramma sul pezzo (resta in proporzione al disegno).
+    // Si aggiorna solo quando cambia: così un valore scritto a mano in «Pittogramma: linea» resta.
+    const r0 = (S.spec.rilievi || [])[0];
+    const auto = r0 && r0.w ? Math.max(0.8, +r0.w.toFixed(1)) : 0;
+    if (auto && auto !== S.lineaAuto) { S.rilievo.w = auto; $('rLarg').value = auto; }
+    S.lineaAuto = auto;
   }
 
   function generaGeometria() {
-    const t = spessore();
-    if (S.sorgente === 'forma') {
-      const s = S.spec;
-      S.geom = Trama.genera({
-        area: s.area, fori: s.fori, pieni: s.pieni, cerniere: S.cerniere ? s.cerniere : [],
-        rilievi: s.rilievi, larghezzaRilievo: S.rilievo.w, altezzaRilievo: S.rilievo.h, pittogramma: S.pittogramma,
-        trama: S.trama, spessore: t
-      });
-    } else if (S.file) {
-      if (S.modoFile === 'solido') {
-        S.geom = { pos: S.file.pos, tag: null, spessore: S.file.spessore, contorno: null };
-      } else {
-        if (!S.file.impronta) S.file.impronta = Trama.impronta(S.file.pos);
-        S.geom = Trama.genera({ areaPaths: S.file.impronta, trama: S.trama, spessore: t });
-      }
-    } else {
-      S.geom = { pos: new Float32Array(0), tag: null, spessore: t };
-    }
+    const s = S.spec;
+    S.geom = Trama.genera({
+      area: s.area, fori: s.fori, pieni: s.pieni, cerniere: S.cerniere ? s.cerniere : [],
+      rilievi: s.rilievi, larghezzaRilievo: S.rilievo.w, altezzaRilievo: S.rilievo.h, pittogramma: S.pittogramma,
+      trama: S.trama, spessore: spessore()
+    });
   }
 
   function riordina(m) {
@@ -202,15 +193,15 @@
     if (m.nBase * 3 < n / 3) geo.addGroup(m.nBase * 3, n / 3 - m.nBase * 3, 1);
     // riferimento (lastra / colonna)
     if (rifObj) { gruppo.remove(rifObj); rifObj.geometry.dispose(); rifObj = null; }
-    const rif = S.sorgente === 'forma' && S.spec ? S.spec.riferimento : null;
+    const rif = S.spec ? S.spec.riferimento : null;
     rifObj = creaRiferimento(rif);
     if (rifObj) { rifObj.visible = S.mostraRif; gruppo.add(rifObj); }
     $('btnRif').classList.toggle('nascosto', !rifObj);
     $('btnRif').textContent = !rif ? 'Lastra' : rif.tipo === 'colonna' ? 'Colonna' : rif.tipo === 'tubo' ? 'Tubo' : rif.colore === '#c9a77c' ? 'Porta' : rif.colore ? 'Muro' : 'Lastra';
-    const cp = S.sorgente === 'forma' && S.spec ? S.spec.copia : null;
+    const cp = S.spec ? S.spec.copia : null;
     meshCopia.visible = !!cp;
     if (cp) meshCopia.position.set(cp.x, 0, cp.z);
-    const vr = (S.sorgente === 'forma' && S.spec && S.spec.vistaRuota) || [0, 0, 0];
+    const vr = (S.spec && S.spec.vistaRuota) || [0, 0, 0];
     gruppo.rotation.set(vr[0] * RAD, vr[1] * RAD, vr[2] * RAD);
     calcolaScatola();
     aggiornaPosa();
@@ -344,8 +335,7 @@
     // titolo
     const es = ESEMPI.find(e => e.id === S.esempio);
     $('titoloEsempio').innerHTML = es ? `${es.titolo}<small>${es.lezione}</small>`
-      : S.sorgente === 'forma' ? `${FORME[S.forma].nome}<small>Forma parametrica</small>`
-        : S.file ? `${S.file.nome}<small>File importato</small>` : 'Carica un file';
+      : `${FORME[S.forma].nome}<small>Segnaletica della biblioteca</small>`;
     if (!g || !g.pos.length) { $('info').textContent = ''; return; }
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxZ = -Infinity;
     for (let i = 0; i < g.pos.length; i += 3) {
@@ -363,7 +353,7 @@
       (entra ? ' · <b style="color:#2b7a3d">entra nel piatto</b>' : ' · <b style="color:#d6423a">non entra nel piatto!</b>');
     $('infoStampa').innerHTML += `<br>Slicer: larghezza perimetri <b>${(S.trama.larghezza / 2).toFixed(2).replace('.', ',')} mm</b> (= linea ÷ 2), evita di attraversare i perimetri, ritrai solo fuori dal pezzo, niente Z-hop al 1° strato (vedi Guida).`;
     // metodo 2: valori per far generare la stessa trama allo slicer
-    if (S.sorgente === 'forma' || S.modoFile === 'trama') {
+    {
       const tr = S.trama, w = 0.45, passo = tr.passo;
       const fam = { griglia: 2, rombi: 2, linee: 1, triangoli: 3, nido: 2, onde: 2, pallini: 2 }[tr.tipo] || 2;
       const dens = Math.min(100, Math.round(fam * w / passo * 100));
@@ -376,12 +366,13 @@
       $('infoStampa').innerHTML += g.innestoGriglia
         ? `<br>Pittogramma a parte: ~${grammiP.toFixed(1)} g, ${g.perni.length} perni <b>quadrati ${p0 ? p0.d.toFixed(1).replace('.', ',') : '–'} mm</b> che entrano nelle celle della griglia: <b>la tessera è universale</b>, il segno si sposta di una cella alla volta e si ruota di 90°.`
         : `<br>Pittogramma a parte: ~${grammiP.toFixed(1)} g, ${g.perni.length} perni Ø${p0 ? p0.d.toFixed(1) : '–'} mm a pressione. Con la <b>griglia quadrata</b> la tessera diventa universale.`;
+      $('infoStampa').innerHTML += '<br>Se il segno è fatto di più parti staccate, a parte escono tanti pezzetti: meglio <b>In rilievo sul pezzo</b>.';
     }
     $('expPitto').classList.toggle('nascosto', !g.pittogramma);
-    if (S.sorgente === 'forma' && S.spec && S.spec.copia) $('infoStampa').innerHTML += '<br><b>Stampa questo pezzo 2 volte</b>: le due metà sono identiche.';
+    if (S.spec && S.spec.copia) $('infoStampa').innerHTML += '<br><b>Stampa questo pezzo 2 volte</b>: le due metà sono identiche.';
     const avv = (m ? m.avvisi.slice() : []);
+    if (Forme.glifoIniziale() === 'nessuno') avv.push('Non trovo segni disegnati su questo computer: torna ai pittogrammi e disegnane uno.');
     if (!entra) avv.push(`Il pezzo piatto (${w.toFixed(0)} × ${h.toFixed(0)} mm) non entra nel piatto ${pw} × ${ph}.`);
-    if (S.sorgente === 'file' && S.modoFile === 'solido' && g.spessore > 4) avv.push('Il pezzo è spesso più di 4 mm: per piegarlo con l’acqua calda conviene stamparlo come trama.');
     mostraAvvisi(avv);
     $('contaPieghe').textContent = S.pieghe.length ? `${S.pieghe.length}` : '';
   }
@@ -430,8 +421,6 @@
         let val = q.tipo === 'sel' ? inp.value : q.tipo === 'bool' ? (inp.checked ? 1 : 0) : +inp.value;
         if (q.tipo !== 'sel' && q.tipo !== 'bool') { val = Math.min(q.max, Math.max(q.min, val || q.def)); inp.value = val; }
         S.par[q.k] = val;
-        // tessera pittogramma: la linea del segno cresce con il lato (3,2 mm ogni 60 mm)
-        if (S.forma === 'tessera' && q.k === 'A') { S.rilievo.w = +(3.2 * val / 60).toFixed(1); $('rLarg').value = S.rilievo.w; }
         programma(3);
       });
       box.appendChild(l);
@@ -439,10 +428,6 @@
   }
 
   function aggiornaPannello() {
-    document.querySelectorAll('#segSorgente button').forEach(b => b.classList.toggle('attivo', b.dataset.v === S.sorgente));
-    document.querySelectorAll('#segModoFile button').forEach(b => b.classList.toggle('attivo', b.dataset.v === S.modoFile));
-    $('boxForma').classList.toggle('nascosto', S.sorgente !== 'forma');
-    $('boxFile').classList.toggle('nascosto', S.sorgente !== 'file');
     $('selForma').value = S.forma;
     renderParametri();
     $('tTipo').value = S.trama.tipo; $('tPasso').value = S.trama.passo; $('tLarg').value = S.trama.larghezza;
@@ -450,9 +435,6 @@
     $('tStrati').value = S.strati; $('tHStrato').value = S.hStrato; $('tPitto').value = S.pittogramma; $('chkCerniere').checked = S.cerniere;
     $('rLarg').value = S.rilievo.w; $('rAlt').value = S.rilievo.h;
     $('chkFasi').checked = S.fasi;
-    $('nomeFile').textContent = S.file ? `${S.file.nome} · spessore ${S.file.spessore.toFixed(2)} mm` : 'Nessun file caricato.';
-    const disabTrama = S.sorgente === 'file' && S.modoFile === 'solido';
-    $('secTrama').style.opacity = disabTrama ? 0.45 : 1;
     aggiornaColori();
   }
 
@@ -776,109 +758,12 @@
     programma(1);
   }
 
-  /* --------------------------------------------------------- file / CAD */
-  // aperto da file:// il wasm locale non si può leggere: si usa la CDN; servito via http si usa la copia in vendor/
-  const OCCT = location.protocol === 'file:' ? 'https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/' : 'vendor/occt/';
-  let occtPromessa = null;
-  function caricaOCCT() {
-    if (occtPromessa) return occtPromessa;
-    occtPromessa = new Promise((ok, ko) => {
-      const s = document.createElement('script');
-      s.src = OCCT + 'occt-import-js.js';
-      s.onload = () => window.occtimportjs({ locateFile: (f) => OCCT + f }).then(ok, ko);
-      s.onerror = () => { occtPromessa = null; ko(new Error('Serve una connessione internet per leggere i file STEP/IGES (oppure esporta in STL).')); };
-      document.head.appendChild(s);
-    });
-    return occtPromessa;
-  }
-  async function leggiCAD(buf, ext) {
-    const occt = await caricaOCCT();
-    const dati = new Uint8Array(buf);
-    const res = (ext === 'iges' || ext === 'igs') ? occt.ReadIgesFile(dati, null) : occt.ReadStepFile(dati, null);
-    if (!res || !res.success) throw new Error('Il file non è stato letto correttamente.');
-    const out = [];
-    for (const m of res.meshes) {
-      const p = m.attributes.position.array, idx = m.index.array;
-      for (let i = 0; i < idx.length; i++) out.push(p[idx[i] * 3], p[idx[i] * 3 + 1], p[idx[i] * 3 + 2]);
-    }
-    return new Float32Array(out);
-  }
-
-  function normalizza(pos, autoOrienta) {
-    const bb = () => {
-      const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
-      for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { const v = pos[i + k]; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v; }
-      return [mn, mx];
-    };
-    let [mn, mx] = bb();
-    if (autoOrienta) {
-      const dim = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
-      const asse = dim.indexOf(Math.min(...dim));
-      if (asse !== 2) {
-        const q = new Float32Array(pos.length);
-        for (let i = 0; i < pos.length; i += 3) {
-          const x = pos[i], y = pos[i + 1], z = pos[i + 2];
-          if (asse === 0) { q[i] = y; q[i + 1] = z; q[i + 2] = x; } else { q[i] = z; q[i + 1] = x; q[i + 2] = y; }
-        }
-        pos = q;
-        [mn, mx] = bb();
-      }
-    }
-    const cx = (mn[0] + mx[0]) / 2, cy = (mn[1] + mx[1]) / 2;
-    const q = new Float32Array(pos.length);
-    for (let i = 0; i < pos.length; i += 3) { q[i] = pos[i] - cx; q[i + 1] = pos[i + 1] - cy; q[i + 2] = pos[i + 2] - mn[2]; }
-    return { pos: q, spessore: mx[2] - mn[2] };
-  }
-
-  async function caricaFile(file) {
-    const ext = file.name.split('.').pop().toLowerCase();
-    $('attesa').classList.remove('nascosto');
-    $('attesaTesto').textContent = ext === 'stl' ? 'Leggo il file…' : 'Leggo il file CAD (la prima volta scarico il lettore STEP)…';
-    try {
-      const buf = await file.arrayBuffer();
-      const grezzo = ext === 'stl' ? STL.leggi(buf) : await leggiCAD(buf, ext);
-      if (!grezzo.length) throw new Error('Il file è vuoto.');
-      const n = normalizza(grezzo, true);
-      S.file = { nome: file.name, pos: n.pos, spessore: n.spessore, impronta: null };
-      S.sorgente = 'file'; S.esempio = null; S.spec = null;
-      S.pieghe = []; S.base = [0, 0]; S.sel = -1;
-      S.strati = Math.max(2, Math.min(40, Math.round(n.spessore / S.hStrato)));
-      aggiornaPannello();
-      V2.adattata = false;
-      ricalcolaSubito(2, true);
-    } catch (e) {
-      console.error(e);
-      mostraAvvisi(['Non riesco ad aprire il file: ' + e.message]);
-    }
-    $('attesa').classList.add('nascosto');
-  }
-
-  function ruotaFile(tipo) {
-    if (!S.file) return;
-    const p = S.file.pos, q = new Float32Array(p.length);
-    for (let i = 0; i < p.length; i += 3) {
-      const x = p[i], y = p[i + 1], z = p[i + 2];
-      let r;
-      if (tipo === 'x') r = [x, -z, y];
-      else if (tipo === 'y') r = [z, y, -x];
-      else if (tipo === 'z') r = [-y, x, z];
-      else r = [x, -y, -z];
-      q[i] = r[0]; q[i + 1] = r[1]; q[i + 2] = r[2];
-    }
-    const n = normalizza(q, false);
-    S.file.pos = n.pos; S.file.spessore = n.spessore; S.file.impronta = null;
-    S.pieghe = []; S.base = [0, 0]; S.sel = -1;
-    aggiornaPannello();
-    V2.adattata = false;
-    ricalcolaSubito(2, true);
-  }
-
   /* ------------------------------------------------------------ esempi */
   function caricaEsempio(id, opz) {
     opz = opz || {};
     const es = ESEMPI.find(e => e.id === id);
     if (!es) return;
-    S.sorgente = 'forma'; S.forma = es.forma; S.par = Object.assign(Forme.parametriDefault(es.forma), es.par || {});
+    S.forma = es.forma; S.par = Object.assign(Forme.parametriDefault(es.forma), es.par || {});
     S.trama = clona(es.trama); S.strati = es.strati; S.hStrato = 0.2;
     S.colore = es.colore; S.coloreRilievo = es.coloreRilievo;
     S.esempio = id; S.sel = -1; S.pieghe = [];
@@ -916,33 +801,6 @@
     return new Blob([buf]);
   }
 
-  function zipMolti(voci) { // voci: [{nome, dati: Uint8Array}]
-    const parti = [], centrali = [];
-    let off = 0;
-    for (const v of voci) {
-      let crc = 0xFFFFFFFF;
-      for (let i = 0; i < v.dati.length; i++) crc = CRC[(crc ^ v.dati[i]) & 0xFF] ^ (crc >>> 8);
-      crc = (crc ^ 0xFFFFFFFF) >>> 0;
-      const n = new TextEncoder().encode(v.nome);
-      const loc = new DataView(new ArrayBuffer(30));
-      loc.setUint32(0, 0x04034b50, true); loc.setUint16(4, 20, true); loc.setUint16(6, 0x0800, true);
-      loc.setUint16(10, 0, true); loc.setUint16(12, 0x21, true); loc.setUint32(14, crc, true);
-      loc.setUint32(18, v.dati.length, true); loc.setUint32(22, v.dati.length, true); loc.setUint16(26, n.length, true);
-      const cen = new DataView(new ArrayBuffer(46));
-      cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
-      cen.setUint16(14, 0x21, true); cen.setUint32(16, crc, true); cen.setUint32(20, v.dati.length, true); cen.setUint32(24, v.dati.length, true);
-      cen.setUint16(28, n.length, true); cen.setUint32(42, off, true);
-      parti.push(new Uint8Array(loc.buffer), n, v.dati);
-      centrali.push(new Uint8Array(cen.buffer), n);
-      off += 30 + n.length + v.dati.length;
-    }
-    const lc = centrali.reduce((a, b) => a + b.length, 0);
-    const fine = new DataView(new ArrayBuffer(22));
-    fine.setUint32(0, 0x06054b50, true); fine.setUint16(8, voci.length, true); fine.setUint16(10, voci.length, true);
-    fine.setUint32(12, lc, true); fine.setUint32(16, off, true);
-    return new Blob(parti.concat(centrali, [new Uint8Array(fine.buffer)]));
-  }
-
   // dentro claude.ai i file passano dalla capability "downloads"; fuori, da un normale link
   let scaricamenti = null;
   if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { scaricamenti = d; }).catch(() => {});
@@ -960,8 +818,13 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const nomeBase = () => (S.esempio || (S.sorgente === 'forma' ? S.forma : (S.file ? S.file.nome.replace(/\.[^.]+$/, '') : 'pezzo')))
-    .toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+  // nome dei file: la forma più il nome del primo segno scelto (es. tessera_riviste)
+  const pulito = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '-').replace(/^-|-$/g, '');
+  function nomeBase() {
+    const q = FORME[S.forma].parametri.find(q => q.opzioni === Forme.opzGlifi && S.par[q.k] !== 'nessuno');
+    const g = q && Forme.GLIFI[S.par[q.k]];
+    return pulito(S.esempio || S.forma) + (g ? '_' + pulito(g.nome) : '');
+  }
 
   function esportaPNG() {
     const pr = renderer.getPixelRatio();
@@ -975,11 +838,7 @@
   }
 
   function esportaSVG() {
-    let poli = S.geom && S.geom.contorno;
-    if (!poli && S.file) {
-      if (!S.file.impronta) S.file.impronta = Trama.impronta(S.file.pos);
-      poli = Trama.fromPaths(S.file.impronta);
-    }
+    const poli = S.geom && S.geom.contorno;
     if (!poli || !poli.length) return;
     let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
     for (const p of poli) for (const q of p) { mnx = Math.min(mnx, q[0]); mxx = Math.max(mxx, q[0]); mny = Math.min(mny, q[1]); mxy = Math.max(mxy, q[1]); }
@@ -1005,25 +864,15 @@
     scarica(new Blob([svg], { type: 'image/svg+xml' }), `${nomeBase()}_cartamodello.svg`);
   }
 
-  function aBase64(buf) {
-    let s = '';
-    const b = new Uint8Array(buf);
-    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-    return btoa(s);
-  }
-  function daBase64(str) {
-    const s = atob(str), b = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-    return b.buffer;
-  }
   function esportaJSON() {
     const prog = {
       app: 'PIEGA', versione: 1,
-      sorgente: S.sorgente, forma: S.forma, par: S.par, esempio: S.esempio,
+      forma: S.forma, par: S.par, esempio: S.esempio,
       trama: S.trama, strati: S.strati, hStrato: S.hStrato, rilievo: S.rilievo,
-      colore: S.colore, coloreRilievo: S.coloreRilievo,
-      pieghe: S.pieghe, base: S.base, fasi: S.fasi, modoFile: S.modoFile,
-      file: S.file ? { nome: S.file.nome, stl: aBase64(STL.scrivi(S.file.pos)) } : null
+      pittogramma: S.pittogramma, colore: S.colore, coloreRilievo: S.coloreRilievo,
+      pieghe: S.pieghe, base: S.base, fasi: S.fasi,
+      // i segni usati viaggiano con il progetto: su un altro computer potrebbero non esserci
+      segni: Object.fromEntries(Object.values(S.par).filter(v => typeof v === 'string' && v !== 'nessuno' && Forme.GLIFI[v]).map(v => [v, Forme.GLIFI[v]]))
     };
     scarica(new Blob([JSON.stringify(prog)], { type: 'application/json' }), `${nomeBase()}.piega.json`);
   }
@@ -1031,15 +880,22 @@
     try {
       const p = JSON.parse(await file.text());
       if (p.app !== 'PIEGA') throw new Error('non è un progetto PIEGA');
-      Object.assign(S, {
-        sorgente: p.sorgente, forma: p.forma, par: p.par, esempio: p.esempio, trama: p.trama, strati: p.strati, hStrato: p.hStrato,
-        rilievo: p.rilievo, colore: p.colore, coloreRilievo: p.coloreRilievo, fasi: p.fasi, modoFile: p.modoFile || 'solido', sel: -1
-      });
-      if (p.file) {
-        const n = normalizza(STL.leggi(daBase64(p.file.stl)), false);
-        S.file = { nome: p.file.nome, pos: n.pos, spessore: n.spessore, impronta: null };
+      if (!FORME[p.forma]) throw new Error('usa una forma che in questa versione non c’è più');
+      // i segni del progetto: se qui c'è già lo stesso segno si usa quello, altrimenti si aggiunge
+      const par = Object.assign(Forme.parametriDefault(p.forma), p.par);
+      for (const [k, g] of Object.entries(p.segni || {})) {
+        let id = (g.idSegno && Forme.idDelSegno(g.idSegno)) || null;
+        if (!id) { id = 'p-' + (g.idSegno || k); Forme.aggiungiGlifo(id, g); }
+        for (const c of Object.keys(par)) if (par[c] === k) par[c] = id;
       }
-      if (S.sorgente === 'forma') costruisciSpec();
+      for (const q of FORME[p.forma].parametri) if (q.opzioni === Forme.opzGlifi && !Forme.GLIFI[par[q.k]]) par[q.k] = 'nessuno';
+      Object.assign(S, {
+        forma: p.forma, par, esempio: p.esempio, trama: p.trama, strati: p.strati, hStrato: p.hStrato,
+        rilievo: clona(p.rilievo), pittogramma: p.pittogramma || S.pittogramma, colore: p.colore, coloreRilievo: p.coloreRilievo, fasi: p.fasi, sel: -1
+      });
+      S.lineaAuto = 0;
+      costruisciSpec();
+      S.rilievo = clona(p.rilievo);      // la linea salvata vince su quella calcolata
       S.pieghe = p.pieghe; S.base = p.base;
       aggiornaPannello();
       V2.adattata = false;
@@ -1048,180 +904,25 @@
   }
 
   /* ----------------------------------------------------------- schede */
-  const anteprime = {};
-  function apriScheda(nome) {
-    const box = $('contenutoSovrapposto');
-    if (nome === 'esempi') {
-      box.innerHTML = `<h1>Esempi</h1><p class="sottotitolo">Gli oggetti per presentare il laboratorio: ognuno parte da un pezzo piatto stampato solo come trama e prende volume con una o più pieghe.</p>
-      <div class="carte">${ESEMPI.map((e, i) => `<div class="carta">
-        <div class="anteprima" data-ant="${e.id}">${anteprime[e.id] ? `<img src="${anteprime[e.id]}" alt="${e.titolo}">` : 'anteprima in preparazione…'}</div>
-        <div class="corpo"><span class="lezione">${e.lezione}</span><h3>${e.titolo}</h3><p>${e.testo}</p>
-        <span class="tag">Aggancio ${e.aggancio}</span>
-        <div class="riga-bottoni"><button data-apri="${e.id}" class="primario">Apri</button><button data-presenta="${i}">▶ Presenta da qui</button></div></div></div>`).join('')}</div>`;
-      box.querySelectorAll('[data-apri]').forEach(b => b.addEventListener('click', () => { chiudiScheda(); caricaEsempio(b.dataset.apri, { progresso: 1 }); }));
-      box.querySelectorAll('[data-presenta]').forEach(b => b.addEventListener('click', () => { chiudiScheda(); avviaPresentazione(+b.dataset.presenta); }));
-      preparaAnteprime();
-    } else if (nome === 'pittogrammi') {
-      box.innerHTML = `<h1>Pittogrammi</h1>
-      <p class="sottotitolo">${Object.keys(Forme.GLIFI).length - 1} segni disegnati su una griglia 10 × 10 con un solo spessore di linea e le estremità arrotondate.
-      Ognuno si stampa a parte (nero, faccia a vista sul piatto) e si innesta con i perni sulla tessera 60 × 60 mm.</p>
-      <div class="riga-bottoni">
-        <label class="campo inline"><span>Lato tessera</span><select id="pitLato"><option value="60">60 mm</option><option value="80">80 mm</option><option value="100">100 mm</option></select></label>
-        <button class="primario" id="pitTutti">Scarica tutti gli STL (.zip)</button><button id="pitTavola">Tavola da stampare su carta (SVG)</button></div>
-      <p class="nota" id="pitNota"></p>
-      ${Forme.CATEGORIE_GLIFI.map(c => `<h2>${c.nome}</h2><div class="glifi">${c.ids.map(id => `
-        <div class="glifo"><div class="disegno">${Forme.svgGlifo(id, { griglia: true, margine: 0.4 })}</div>
-        <b>${Forme.GLIFI[id].nome}</b>
-        <div class="riga-bottoni"><button data-g-apri="${id}" class="primario">Su tessera</button><button data-g-stl="${id}">STL</button></div></div>`).join('')}</div>`).join('')}`;
-      const notaLato = () => { $('pitNota').textContent = `Tessera ${latoTessera} × ${latoTessera} mm · linea del segno ${lineaPer(latoTessera)} mm · spessori 1,6 mm. Non scalare i file nello slicer: genera la misura giusta qui.`; };
-      $('pitLato').value = String(latoTessera); notaLato();
-      $('pitLato').addEventListener('change', () => { latoTessera = +$('pitLato').value; notaLato(); });
-      box.querySelectorAll('[data-g-apri]').forEach(b => b.addEventListener('click', () => { chiudiScheda(); apriGlifo(b.dataset.gApri); }));
-      box.querySelectorAll('[data-g-stl]').forEach(b => b.addEventListener('click', () => {
-        const g = pezziGlifo(b.dataset.gStl);
-        scarica(new Blob([STL.scrivi(g.pittogramma, 'PIEGA pittogramma ' + b.dataset.gStl)]), `pittogramma_${b.dataset.gStl}_${latoTessera}mm.stl`);
-      }));
-      $('pitTutti').addEventListener('click', () => {
-        const voci = [];
-        for (const c of Forme.CATEGORIE_GLIFI) for (const id of c.ids) {
-          const g = pezziGlifo(id);
-          voci.push({ nome: `pittogrammi/${id}_pittogramma.stl`, dati: new Uint8Array(STL.scrivi(g.pittogramma, 'PIEGA ' + id)) });
-          voci.push({ nome: `tessere/${id}_tessera.stl`, dati: new Uint8Array(STL.scrivi(g.posStampa, 'PIEGA tessera ' + id)) });
-        }
-        scarica(zipMolti(voci), `pittogrammi-piega-${latoTessera}mm.zip`);
-      });
-      $('pitTavola').addEventListener('click', () => scarica(new Blob([tavolaSVG()], { type: 'image/svg+xml' }), 'tavola-pittogrammi.svg'));
-    } else if (nome === 'agganci') box.innerHTML = Contenuti.agganci(AGGANCI);
-    else box.innerHTML = Contenuti.guida();
+  function apriScheda() {
+    $('contenutoSovrapposto').innerHTML = Contenuti.guida();
     $('sovrapposto').classList.remove('nascosto');
     $('sovrapposto').querySelector('.foglio').scrollTop = 0;
   }
-  // tessera 60×60 + pittogramma a innesto per un segno
-  let latoTessera = 60;
-  const lineaPer = (lato) => +(3.2 * lato / 60).toFixed(1);   // la linea cresce con la tessera
-  function pezziGlifo(id) {
-    const spec = FORME.tessera.costruisci({ A: latoTessera, glifo: id }, 1.6);
-    return Trama.genera({ area: spec.area, rilievi: spec.rilievi, larghezzaRilievo: lineaPer(latoTessera), altezzaRilievo: 1.6,
-      pittogramma: 'separato', trama: S.trama, spessore: 1.6 });
-  }
-  function apriGlifo(id) {
-    S.sorgente = 'forma'; S.forma = 'tessera'; S.par = { A: latoTessera, glifo: id }; S.esempio = null; S.pieghe = []; S.sel = -1;
-    S.pittogramma = 'separato'; S.rilievo = { w: lineaPer(latoTessera), h: 1.6 }; S.strati = 8;
+
+  /* ----------------------------------------- il segno dello studente */
+  // sulla tessera il segno ha la stessa misura con cui è stato disegnato (margine di 8 mm per lato)
+  function apriSegno(id) {
+    const g = Forme.GLIFI[id];
+    if (!g || !g.mm) return false;
+    S.forma = 'tessera'; S.par = { A: Math.round(g.mm + 16), glifo: id }; S.esempio = null; S.pieghe = []; S.sel = -1;
+    const es = ESEMPI.find(e => e.id === 'tessera');
+    S.trama = clona(es.trama); S.strati = 8; S.colore = es.colore; S.coloreRilievo = es.coloreRilievo;
     aggiornaPannello(); V2.adattata = false; ricalcolaSubito(3, true);
-  }
-  function tavolaSVG() {
-    const cel = 26, out = [];
-    let h = 8;
-    for (const c of Forme.CATEGORIE_GLIFI) {
-      out.push(`<text x="5" y="${h + 6}" font-size="5" font-family="Helvetica,Arial" font-weight="bold">${c.nome}</text>`); h += 9;
-      c.ids.forEach((id, i) => {
-        const x = 5 + (i % 7) * cel, y = h + Math.floor(i / 7) * (cel + 6);
-        out.push(`<g transform="translate(${x},${y})">${Forme.svgGlifo(id, { griglia: true, dimensione: 22, margine: 0 })}<text x="11" y="26.5" font-size="3" text-anchor="middle" font-family="Helvetica,Arial">${Forme.GLIFI[id].nome}</text></g>`);
-      });
-      h += Math.ceil(c.ids.length / 7) * (cel + 6) + 3;
-    }
-    const W = 7 * cel + 10;
-    return `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${h}mm" viewBox="0 0 ${W} ${h}"><rect width="100%" height="100%" fill="#fff"/>${out.join('')}</svg>`;
+    return true;
   }
 
   function chiudiScheda() { $('sovrapposto').classList.add('nascosto'); }
-
-  // anteprime degli esempi renderizzate con un secondo renderer
-  let rendAnt = null, antInCorso = false;
-  function preparaAnteprime() {
-    if (antInCorso) return;
-    const daFare = ESEMPI.filter(e => !anteprime[e.id]);
-    if (!daFare.length) return;
-    antInCorso = true;
-    if (!rendAnt) {
-      rendAnt = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-      rendAnt.setSize(480, 360);
-      rendAnt.shadowMap.enabled = true;
-    }
-    let i = 0;
-    const passo = () => {
-      if (i >= daFare.length) { antInCorso = false; return; }
-      const e = daFare[i++];
-      try { anteprime[e.id] = renderAnteprima(e); } catch (err) { console.error(err); }
-      const el = document.querySelector(`[data-ant="${e.id}"]`);
-      if (el && anteprime[e.id]) el.innerHTML = `<img src="${anteprime[e.id]}" alt="${e.titolo}">`;
-      setTimeout(passo, 30);
-    };
-    setTimeout(passo, 50);
-  }
-  function renderAnteprima(e) {
-    const t = e.strati * 0.2;
-    const spec = FORME[e.forma].costruisci(Object.assign(Forme.parametriDefault(e.forma), e.par || {}), t);
-    const g = Trama.genera({ area: spec.area, fori: spec.fori, pieni: spec.pieni, cerniere: [], rilievi: spec.rilievi, larghezzaRilievo: 3.2, altezzaRilievo: 1.6, pittogramma: 'separato', trama: e.trama, spessore: t });
-    const m = Piega.prepara(g.pos, g.tag, spec.pieghe, spec.base, { spessore: t });
-    riordina(m);
-    const pos = Piega.applica(m, spec.pieghe, 1, false);
-    const sc = new THREE.Scene();
-    sc.background = new THREE.Color('#eeede9');
-    const gg = new THREE.BufferGeometry();
-    gg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    gg.addGroup(0, m.nBase * 3, 0); gg.addGroup(m.nBase * 3, pos.length / 3 - m.nBase * 3, 1);
-    gg.computeVertexNormals();
-    const mb = matBase.clone(); mb.color.set(COLORI[e.colore].hex);
-    const mr = matRil.clone(); mr.color.set(COLORI[e.coloreRilievo].hex);
-    const me = new THREE.Mesh(gg, [mb, mr]); me.castShadow = true;
-    const gr = new THREE.Group(); gr.add(me);
-    const rif = creaRiferimento(spec.riferimento); if (rif) gr.add(rif);
-    if (spec.copia) { const mc = new THREE.Mesh(gg, [mb, mr]); mc.castShadow = true; mc.rotation.y = Math.PI; mc.position.set(spec.copia.x, 0, spec.copia.z); gr.add(mc); }
-    const vr = spec.vistaRuota || [0, 0, 0]; gr.rotation.set(vr[0] * RAD, vr[1] * RAD, vr[2] * RAD);
-    sc.add(gr);
-    gr.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(gr);
-    const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
-    const h = new THREE.HemisphereLight(0xffffff, 0xb4b1a8, 0.62); h.position.set(0, 0, 1); sc.add(h);
-    const d = new THREE.DirectionalLight(0xffffff, 0.78); d.position.set(c.x - r * 0.6, c.y - r * 0.9, c.z + r * 1.6); d.target.position.copy(c);
-    d.castShadow = true; d.shadow.mapSize.set(1024, 1024);
-    Object.assign(d.shadow.camera, { left: -r * 1.4, right: r * 1.4, top: r * 1.4, bottom: -r * 1.4, near: 1, far: r * 6 });
-    d.shadow.camera.updateProjectionMatrix(); sc.add(d, d.target);
-    const f = new THREE.DirectionalLight(0xffffff, 0.28); f.position.set(c.x + r, c.y + r * 0.6, c.z + r * 0.5); sc.add(f);
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000), new THREE.ShadowMaterial({ opacity: 0.14 }));
-    pl.position.z = box.min.z - 0.05; pl.receiveShadow = true; sc.add(pl);
-    const cam = new THREE.PerspectiveCamera(30, 4 / 3, 1, 50000); cam.up.set(0, 0, 1);
-    const dir = new THREE.Vector3(-0.62, -0.95, 0.72).normalize();
-    cam.position.copy(c).addScaledVector(dir, r / Math.sin(15 * RAD) * 0.92); cam.lookAt(c);
-    rendAnt.render(sc, cam);
-    const url = rendAnt.domElement.toDataURL('image/jpeg', 0.88);
-    gg.dispose();
-    return url;
-  }
-
-  /* ------------------------------------------------------ presentazione */
-  function avviaPresentazione(idx) {
-    S.pres.attiva = true; S.pres.idx = idx || 0; S.pres.pausa = false;
-    document.body.classList.add('presentazione');
-    $('didascalia').classList.remove('nascosto');
-    controls.autoRotate = true; controls.autoRotateSpeed = 0.7;
-    ridimensiona();
-    mostraDiapositiva();
-  }
-  function mostraDiapositiva() {
-    const e = ESEMPI[S.pres.idx];
-    $('didLezione').textContent = e.lezione;
-    $('didConta').textContent = `${S.pres.idx + 1} / ${ESEMPI.length}`;
-    $('didTitolo').textContent = e.titolo;
-    $('didTesto').textContent = e.testo;
-    $('didAggancio').textContent = e.aggancio;
-    caricaEsempio(e.id, { progresso: 0 });
-    S.loop = true; S.play = !S.pres.pausa; S.dir = 1; S.attesaFine = performance.now() + 900;
-    $('didPausa').textContent = S.pres.pausa ? '▶' : '❚❚';
-  }
-  function esciPresentazione() {
-    S.pres.attiva = false;
-    document.body.classList.remove('presentazione');
-    $('didascalia').classList.add('nascosto');
-    controls.autoRotate = false; S.loop = false; S.play = false; aggiornaPlay();
-    ridimensiona();
-    inquadra('iso');
-  }
-  function diapositiva(d) {
-    S.pres.idx = (S.pres.idx + d + ESEMPI.length) % ESEMPI.length;
-    mostraDiapositiva();
-  }
 
   /* --------------------------------------------------------- animazione */
   function aggiornaPlay() { $('btnPlay').textContent = S.play ? '❚❚' : '▶'; }
@@ -1263,19 +964,6 @@
 
   /* ------------------------------------------------------------- eventi */
   function collega() {
-    document.querySelectorAll('#segSorgente button').forEach(b => b.addEventListener('click', () => {
-      if (b.dataset.v === S.sorgente) return;
-      S.sorgente = b.dataset.v; S.esempio = null; S.sel = -1;
-      if (S.sorgente === 'forma') { S.pieghe = []; aggiornaPannello(); V2.adattata = false; ricalcolaSubito(3, true); }
-      else {
-        aggiornaPannello();
-        if (S.file) { S.pieghe = []; V2.adattata = false; ricalcolaSubito(2, true); }
-        else { S.geom = { pos: new Float32Array(0), tag: null, spessore: 1 }; S.pieghe = []; prepara(); }
-      }
-    }));
-    document.querySelectorAll('#segModoFile button').forEach(b => b.addEventListener('click', () => {
-      S.modoFile = b.dataset.v; aggiornaPannello(); if (S.file) programma(2);
-    }));
     $('selForma').addEventListener('change', () => {
       S.forma = $('selForma').value; S.par = Forme.parametriDefault(S.forma); S.esempio = null; S.pieghe = []; S.sel = -1;
       renderParametri(); V2.adattata = false; ricalcolaSubito(3, true);
@@ -1292,24 +980,16 @@
     tramaInput('tStrati', 'strati', 3); tramaInput('tHStrato', 'hStrato', 3);
     tramaInput('rLarg', 'r.w', 2); tramaInput('rAlt', 'r.h', 2);
 
-    const inFile = $('inFile'), drop = $('dropZone');
-    inFile.addEventListener('change', () => { if (inFile.files[0]) caricaFile(inFile.files[0]); inFile.value = ''; });
-    ['dragenter', 'dragover'].forEach(ev => window.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('sopra'); }));
-    ['dragleave', 'drop'].forEach(ev => window.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('sopra'); }));
+    // un progetto .piega.json si può anche trascinare sulla pagina
+    ['dragenter', 'dragover', 'drop'].forEach(ev => window.addEventListener(ev, (e) => e.preventDefault()));
     window.addEventListener('drop', (e) => {
       const f = e.dataTransfer && e.dataTransfer.files[0];
-      if (!f) return;
-      if (/\.json$/i.test(f.name)) apriJSON(f); else caricaFile(f);
+      if (f && /\.json$/i.test(f.name)) apriJSON(f);
     });
-    $('rotX').addEventListener('click', () => ruotaFile('x'));
-    $('rotY').addEventListener('click', () => ruotaFile('y'));
-    $('rotZ').addEventListener('click', () => ruotaFile('z'));
-    $('capovolgi').addEventListener('click', () => ruotaFile('c'));
 
     $('btnNuovaPiega').addEventListener('click', () => impostaStrumento('piega'));
     $('btnResetPieghe').addEventListener('click', () => {
-      if (S.sorgente === 'forma') { S.pieghe = []; S.sel = -1; ricalcolaSubito(3); }
-      else { S.pieghe = []; S.sel = -1; ricalcolaSubito(1); }
+      S.pieghe = []; S.sel = -1; ricalcolaSubito(3);
     });
     document.querySelectorAll('#segStrumento button').forEach(b => b.addEventListener('click', () => impostaStrumento(b.dataset.v)));
     $('btnEstendi').addEventListener('click', estendiSelezionata);
@@ -1337,27 +1017,12 @@
     $('expSVG').addEventListener('click', esportaSVG);
     $('inJSON').addEventListener('change', () => { const f = $('inJSON').files[0]; if (f) apriJSON(f); $('inJSON').value = ''; });
 
-    document.querySelectorAll('[data-scheda]').forEach(b => b.addEventListener('click', () => apriScheda(b.dataset.scheda)));
+    $('btnGuida').addEventListener('click', apriScheda);
     $('chiudiSovrapposto').addEventListener('click', chiudiScheda);
     $('sovrapposto').addEventListener('click', (e) => { if (e.target.id === 'sovrapposto') chiudiScheda(); });
-    $('btnPresenta').addEventListener('click', () => avviaPresentazione(Math.max(0, ESEMPI.findIndex(e => e.id === S.esempio))));
-    $('didPrec').addEventListener('click', () => diapositiva(-1));
-    $('didSucc').addEventListener('click', () => diapositiva(1));
-    $('didEsci').addEventListener('click', esciPresentazione);
-    $('didPausa').addEventListener('click', () => {
-      S.pres.pausa = !S.pres.pausa; S.play = !S.pres.pausa; controls.autoRotate = !S.pres.pausa;
-      $('didPausa').textContent = S.pres.pausa ? '▶' : '❚❚';
-    });
 
     window.addEventListener('keydown', (e) => {
       const inCampo = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-      if (S.pres.attiva) {
-        if (e.key === 'ArrowRight' || e.key === 'PageDown') { diapositiva(1); e.preventDefault(); }
-        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { diapositiva(-1); e.preventDefault(); }
-        else if (e.key === 'Escape') esciPresentazione();
-        else if (e.key === ' ') { $('didPausa').click(); e.preventDefault(); }
-        return;
-      }
       if (e.key === 'Escape') { chiudiScheda(); inter = null; impostaStrumento('sel'); disegna2D(); return; }
       if (inCampo) return;
       if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel >= 0) { eliminaPiega(S.sel); e.preventDefault(); }
@@ -1376,8 +1041,11 @@
   collega();
   impostaStrumento('sel');
   ridimensiona();
-  caricaEsempio('cestino', { progresso: 1 });
+  // dalla pagina pittogrammi si arriva con ?segno=<id del segno>: si parte da quel segno sulla sua tessera.
+  // Senza, si parte dal segno che lo studente stava disegnando; se non ne ha, dalla tessera vuota.
+  const chiesto = new URLSearchParams(location.search).get('segno');
+  S.progresso = 1;
+  if (!apriSegno((chiesto && Forme.idDelSegno(chiesto)) || Forme.glifoIniziale())) caricaEsempio('tessera', { progresso: 1 });
   requestAnimationFrame(ciclo);
-  setTimeout(preparaAnteprime, 2500);
-  window.PIEGA = { S, caricaEsempio, inquadra, caricaFile };
+  window.PIEGA = { S, caricaEsempio, apriSegno, inquadra };
 })();

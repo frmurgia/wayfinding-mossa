@@ -1,22 +1,16 @@
-# PIEGA — L’Opificio Digitale
+# PIEGA — segnaletica della biblioteca
 
-**Apri il sito → https://frmurgia.github.io/wayfinding-mossa/**
+**Apri il sito → https://frmurgia.github.io/wayfinding-mossa/pittogrammi/**
 
 Laboratorio di wayfinding della 3a L CAT, IT “Lorenzo Mossa”, Oristano.
-Progettiamo la segnaletica della scuola come un **sistema modulare**: tessere e pezzi stampati in 3D **solo come trama** (leggeri, mai pieni), curvati in acqua calda e agganciati a lastre di plastica riciclata fresate a CNC.
-
-PIEGA serve a vedere **prima di stampare** come diventa un pezzo piatto una volta piegato.
-
-![Tavola dei pittogrammi](esempi/pittogrammi/tavola-pittogrammi.svg)
+La classe disegna i pittogrammi della biblioteca e della scuola e li trasforma in pezzi stampati in 3D **solo come trama** (leggeri, mai pieni), da curvare in acqua calda.
 
 ## Cosa si fa nel sito
 
-- **Laboratorio** — carichi un file STL o STEP (o scegli una forma del corso), tracci le linee di piega, scegli angolo e raggio della curva e guardi il pezzo chiudersi in 3D.
-- **Esempi** — cestino per la differenziata, tessere a clip, appendiporta, cartello appeso, fascia per colonna e altri.
-- **Pittogrammi** — 35 segni su griglia 10 × 10 (direzioni, servizi, luoghi della scuola, differenziata, piani), in tessere da 60, 80 o 100 mm.
-- **Agganci** — come si tengono insieme i pezzi: arpione, clip a U, gancio ripiegato, pittogramma a innesto, viti.
-- **Guida** — percorso del corso, stampa, piegatura, regole di progetto.
-- **▶ Presenta** — gli esempi si piegano da soli a schermo intero, per la lezione.
+- **Pittogrammi** (`pittogrammi/`) — ogni coppia disegna i suoi segni sulla griglia; il lavoro si salva e la classe vede i segni di tutti.
+- **STAMPA E PIEGA** — dal proprio segno si passa a PIEGA (la pagina principale): il segno è già su una tessera, alla sua misura.
+- **PIEGA** — scegli la forma (tessera, clip sul bordo, targhetta da porta, segnale a bandiera, appendiporta, fascia per colonna), guardi il pezzo piegarsi in 3D ed esporti l’STL.
+- **Guida** — stampa, piegatura con acqua calda, regole di progetto.
 
 ## Come stampare
 
@@ -104,10 +98,8 @@ Niente brim dentro le celle; se gli angoli si alzano, brim solo esterno da 3 mm.
 
 ### 5. Pittogrammi
 
-- `*_pittogramma.stl` si stampa **così com’è**: faccia a vista sul piatto (viene liscia), perni verso l’alto. Colore diverso dalla tessera (nero su giallo, bianco su blu…).
-- 100% di riempimento, 0,2 mm, linea 0,4 mm.
-- Si innesta a pressione: i perni (Ø2 mm sulla tessera da 60, Ø3,2 su quella da 100) entrano nei fori nascosti sotto il segno.
-- Prima di stampare una serie, prova i fori con un provino: se il perno è lento, una goccia di colla.
+- **In rilievo sul pezzo** (scelta di partenza): un pezzo solo. Nello slicer metti un **cambio colore** all’altezza dove comincia il segno.
+- **Stampati a parte**: `*_pittogramma.stl` si stampa così com’è, faccia a vista sul piatto, perni verso l’alto; poi si innesta a pressione nei fori. Va bene solo per i segni fatti di un pezzo unico: se il segno ha parti staccate escono tanti pezzetti.
 
 ### 6. Piegare
 
@@ -116,6 +108,6 @@ L’acqua calda la gestisce il docente; pinze o guanti per immergere i pezzi.
 
 ## Per chi modifica il progetto
 
-- Si apre anche con doppio clic su `index.html`, senza internet (solo i file STEP richiedono la rete la prima volta).
-- `node tools/esporta-esempi.js` rigenera tutti gli STL e i cartamodelli in `esempi/`.
+- PIEGA si apre anche con doppio clic su `index.html`, senza internet. I segni però si leggono dal browser: conviene aprire tutto dal sito o da un server locale.
+- `node tools/esporta-esempi.js` rigenera gli STL e i cartamodelli in `esempi/` (senza pittogramma: i segni stanno nel browser degli studenti).
 - Dettagli sul codice e sulle schede in [LEGGIMI.md](LEGGIMI.md).

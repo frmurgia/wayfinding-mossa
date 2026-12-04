@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PIEGA — Opificio Digitale</title>
-  <meta name="description" content="Simulatore di piegatura per pezzi stampati in 3D a solo riempimento: dal file STL/STEP piatto all'oggetto piegato. Laboratorio di wayfinding, IT Lorenzo Mossa, Oristano.">
-  <link rel="stylesheet" href="css/stile.css?v=20261106a">
+  <title>PIEGA — dal pittogramma al pezzo da stampare</title>
+  <meta name="description" content="Dal pittogramma disegnato dalla classe al pezzo da stampare in 3D e piegare: segnaletica della biblioteca, IT Lorenzo Mossa, Oristano.">
+  <link rel="stylesheet" href="css/stile.css?v=20261204a">
 </head>
 <body>
   <header class="testata">
@@ -13,15 +13,12 @@
       <span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#f1d82a"/><path d="M8 20h22M21 11l9 9-9 9" fill="none" stroke="#1d1d1b" stroke-width="4" stroke-linecap="square"/></svg></span>
       <div>
         <b>PIEGA</b>
-        <small>L’Opificio Digitale · 3a L CAT · IT “Lorenzo Mossa”</small>
+        <small>Segnaletica della biblioteca · 3a L CAT · IT “Lorenzo Mossa”</small>
       </div>
     </div>
     <nav class="schede">
-      <button data-scheda="esempi">Esempi</button>
-      <button data-scheda="pittogrammi">Pittogrammi</button>
-      <button data-scheda="agganci">Agganci</button>
-      <button data-scheda="guida">Guida</button>
-      <button id="btnPresenta" class="presenta">▶ Presenta</button>
+      <a href="pittogrammi/index.html">← Torna ai pittogrammi</a>
+      <button id="btnGuida">Guida</button>
     </nav>
   </header>
 
@@ -30,30 +27,9 @@
       <!-- 1 SORGENTE -->
       <section class="blocco" id="secSorgente">
         <h2><span>1</span> Pezzo piatto</h2>
-        <div class="segmenti" id="segSorgente">
-          <button data-v="forma" class="attivo">Forma del corso</button>
-          <button data-v="file">File STL / STEP</button>
-        </div>
         <div id="boxForma">
           <label class="campo largo"><span>Forma</span><select id="selForma"></select></label>
           <div id="parametriForma" class="griglia2"></div>
-        </div>
-        <div id="boxFile" class="nascosto">
-          <label class="drop" id="dropZone">
-            <input type="file" id="inFile" accept=".stl,.step,.stp,.iges,.igs">
-            <b>Trascina qui un file</b><span>STL, STEP o IGES · pezzo piatto, in mm</span>
-          </label>
-          <div id="nomeFile" class="nota"></div>
-          <div class="segmenti piccoli" id="segModoFile">
-            <button data-v="solido" class="attivo">Com’è (solido)</button>
-            <button data-v="trama">Come trama (solo riempimento)</button>
-          </div>
-          <div class="riga-bottoni">
-            <button id="rotX" title="Ruota di 90° attorno a X">↻ X</button>
-            <button id="rotY" title="Ruota di 90° attorno a Y">↻ Y</button>
-            <button id="rotZ" title="Ruota di 90° attorno a Z">↻ Z</button>
-            <button id="capovolgi" title="Capovolgi il pezzo">⇅ Capovolgi</button>
-          </div>
         </div>
       </section>
 
@@ -70,8 +46,8 @@
           <label class="campo"><span>Altezza strato</span><input type="number" id="tHStrato" min="0.08" max="0.4" step="0.02"></label>
           <label class="campo check largo"><input type="checkbox" id="chkCerniere"><span>Barrette di cerniera nelle pieghe (mescola due trame)</span></label>
           <label class="campo largo"><span>Pittogrammi</span><select id="tPitto">
+            <option value="rilievo">In rilievo sul pezzo (un pezzo solo, cambio colore)</option>
             <option value="separato">Stampati a parte, a innesto (perni)</option>
-            <option value="rilievo">In rilievo sulla tessera (cambio colore)</option>
           </select></label>
           <label class="campo"><span>Pittogramma: linea</span><input type="number" id="rLarg" min="1" max="8" step="0.2"></label>
           <label class="campo"><span>Pittogramma: spessore</span><input type="number" id="rAlt" min="0" max="5" step="0.2"></label>
@@ -164,28 +140,17 @@
     </div>
   </div>
 
-  <!-- modalità presentazione -->
-  <div id="didascalia" class="nascosto">
-    <div class="did-testa"><span id="didLezione"></span><span id="didConta"></span></div>
-    <h1 id="didTitolo"></h1>
-    <p id="didTesto"></p>
-    <div class="did-aggancio"><b>Aggancio</b> <span id="didAggancio"></span></div>
-    <div class="did-comandi">
-      <button id="didPrec">←</button><button id="didPausa">❚❚</button><button id="didSucc">→</button><button id="didEsci">Esci (Esc)</button>
-    </div>
-  </div>
-
   <div id="attesa" class="nascosto"><div class="rotella"></div><span id="attesaTesto">Calcolo…</span></div>
 
   <script src="vendor/three.min.js"></script>
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/clipper.js"></script>
   <script src="vendor/earcut.min.js"></script>
-  <script src="js/stl.js?v=20261106a"></script>
-  <script src="js/trama.js?v=20261106a"></script>
-  <script src="js/piega.js?v=20261106a"></script>
-  <script src="js/forme.js?v=20261106a"></script>
-  <script src="js/contenuti.js?v=20261106a"></script>
-  <script src="js/app.js?v=20261106a"></script>
+  <script src="js/stl.js?v=20261204a"></script>
+  <script src="js/trama.js?v=20261204a"></script>
+  <script src="js/piega.js?v=20261204a"></script>
+  <script src="js/forme.js?v=20261204a"></script>
+  <script src="js/contenuti.js?v=20261204a"></script>
+  <script src="js/app.js?v=20261204a"></script>
 </body>
 </html>

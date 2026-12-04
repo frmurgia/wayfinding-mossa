@@ -14,11 +14,11 @@ const righe = ['| File | Esempio | Ingombro piatto (mm) | Strati | Peso PLA |', 
 for (const es of Forme.ESEMPI) {
   const t = es.strati * 0.2;
   const spec = Forme.FORME[es.forma].costruisci(Object.assign(Forme.parametriDefault(es.forma), es.par || {}), t);
-  const g = Trama.genera(Object.assign({}, spec, { cerniere: [], trama: es.trama, spessore: t, larghezzaRilievo: 3.2, altezzaRilievo: 1.6, pittogramma: 'separato' }));
+  const g = Trama.genera(Object.assign({}, spec, { cerniere: [], trama: es.trama, spessore: t, larghezzaRilievo: 2, altezzaRilievo: 1.6, pittogramma: 'rilievo' }));
   fs.writeFileSync(path.join(out, `${es.id}_da-stampare.stl`), Buffer.from(STL.scrivi(g.posStampa || g.pos, 'PIEGA ' + es.id)));
   if (g.pittogramma) fs.writeFileSync(path.join(out, `${es.id}_pittogramma.stl`), Buffer.from(STL.scrivi(g.pittogramma, 'PIEGA ' + es.id + ' pittogramma')));
   // metodo 2: pezzo pieno (contorno, fori, asole) — la trama la fa lo slicer
-  const gp = Trama.genera(Object.assign({}, spec, { cerniere: [], trama: Object.assign({}, es.trama, { tipo: 'pieno' }), spessore: t, larghezzaRilievo: 3.2, altezzaRilievo: 1.6, pittogramma: 'separato' }));
+  const gp = Trama.genera(Object.assign({}, spec, { cerniere: [], trama: Object.assign({}, es.trama, { tipo: 'pieno' }), spessore: t, larghezzaRilievo: 2, altezzaRilievo: 1.6, pittogramma: 'rilievo' }));
   fs.writeFileSync(path.join(out, `${es.id}_pieno-per-slicer.stl`), Buffer.from(STL.scrivi(gp.posStampa || gp.pos, 'PIEGA ' + es.id + ' pieno')));
   const m = Piega.prepara(g.pos, g.tag, spec.pieghe, spec.base, { spessore: t });
   const pieg = Piega.applica(m, spec.pieghe, 1, false);
@@ -51,69 +51,3 @@ fs.writeFileSync(path.join(out, 'ELENCO.md'), '# Esempi pronti\n\nGenerati da `n
   '`*_da-stampare.stl` = trama già modellata (metodo 1). `*_pieno-per-slicer.stl` = pezzo pieno con fori e asole, la trama la fa lo slicer (metodo 2, 0 strati sopra/sotto, 2 perimetri, griglia 12–20%).\n' +
   'I pittogrammi sono file a parte (`*_pittogramma.stl`), da stampare in nero e innestare a pressione nei fori della tessera.\n\n' + righe.join('\n') + '\n');
 console.log(righe.join('\n'));
-
-/* ---------- libreria pittogrammi: pezzo nero + tessera + disegno, in due misure ---------- */
-const dirP = path.join(out, 'pittogrammi');
-fs.mkdirSync(dirP, { recursive: true });
-const trama = { tipo: 'rombi', passo: 7, larghezza: 1.2, angolo: 0, bordo: 2.4 };
-const elenco = ['# Pittogrammi', '', 'Due misure: `60mm/` e `100mm/` (tessera 60 o 100 mm, linea 3,2 o 5,3 mm, spessori sempre 1,6 mm). Non scalare i file nello slicer.', '',
-  'Per ogni segno: `*_pittogramma.stl` (si stampa così com’è: faccia a vista sul piatto, perni verso l’alto),',
-  '`*_tessera.stl` (trama a rombi già modellata), `*_tessera-piena-per-slicer.stl` (metodo 2) e `*.svg` (disegno su griglia 10 × 10).', '',
-  '`tavola-pittogrammi.svg`: tutti i segni su un foglio, da stampare in scala 1:1.', ''];
-for (const lato of [60, 100]) {
-  const d = path.join(dirP, lato + 'mm');
-  fs.mkdirSync(d, { recursive: true });
-  const w = +(3.2 * lato / 60).toFixed(1);
-  for (const c of Forme.CATEGORIE_GLIFI) for (const id of c.ids) {
-    const spec = Forme.FORME.tessera.costruisci({ A: lato, glifo: id }, 1.6);
-    const base = { area: spec.area, rilievi: spec.rilievi, larghezzaRilievo: w, altezzaRilievo: 1.6, pittogramma: 'separato', spessore: 1.6 };
-    const g = Trama.genera(Object.assign({}, base, { trama }));
-    const gp = Trama.genera(Object.assign({}, base, { trama: { tipo: 'pieno' } }));
-    fs.writeFileSync(path.join(d, `${id}_pittogramma.stl`), Buffer.from(STL.scrivi(g.pittogramma, 'PIEGA ' + id)));
-    fs.writeFileSync(path.join(d, `${id}_tessera.stl`), Buffer.from(STL.scrivi(g.posStampa, 'PIEGA tessera ' + id)));
-    fs.writeFileSync(path.join(d, `${id}_tessera-piena-per-slicer.stl`), Buffer.from(STL.scrivi(gp.posStampa, 'PIEGA tessera piena ' + id)));
-    if (lato === 60) fs.writeFileSync(path.join(dirP, `${id}.svg`), '<?xml version="1.0" encoding="UTF-8"?>\n' + Forme.svgGlifo(id, { griglia: true, dimensione: '44mm', margine: 0 }));
-  }
-}
-// set "griglia": una tessera universale + pittogrammi con perni quadrati nelle celle
-elenco.push('## Set a griglia (tessera universale)', '',
-  'Cartelle `griglia-60mm/` (passo 6) e `griglia-100mm/` (passo 7,5): una sola `tessera-griglia.stl` va bene per tutti i segni;',
-  'i `*_pittogramma-griglia.stl` hanno perni quadrati che entrano tra le linee e si possono mettere in qualsiasi cella.',
-  'La tessera a griglia va stampata con la trama modellata (metodo 1): la griglia dello slicer non è allineata al centro della tessera.', '');
-for (const [lato, passo] of [[60, 6], [100, 7.5]]) {
-  const d = path.join(dirP, 'griglia-' + lato + 'mm');
-  fs.mkdirSync(d, { recursive: true });
-  const w = +(3.2 * lato / 60).toFixed(1);
-  const tg = { tipo: 'griglia', passo, larghezza: 1.2, angolo: 0, bordo: 2.4 };
-  let tessera = null;
-  for (const c of Forme.CATEGORIE_GLIFI) for (const id of c.ids) {
-    const spec = Forme.FORME.tessera.costruisci({ A: lato, glifo: id }, 1.6);
-    const g = Trama.genera({ area: spec.area, rilievi: spec.rilievi, larghezzaRilievo: w, altezzaRilievo: 1.6, pittogramma: 'separato', trama: tg, spessore: 1.6 });
-    if (!g.innestoGriglia) throw new Error('griglia non attiva per ' + id);
-    fs.writeFileSync(path.join(d, `${id}_pittogramma-griglia.stl`), Buffer.from(STL.scrivi(g.pittogramma, 'PIEGA griglia ' + id)));
-    tessera = tessera || g.posStampa;
-  }
-  fs.writeFileSync(path.join(d, 'tessera-griglia.stl'), Buffer.from(STL.scrivi(tessera, 'PIEGA tessera griglia ' + lato)));
-}
-for (const c of Forme.CATEGORIE_GLIFI) {
-  elenco.push(`## ${c.nome}`, '');
-  for (const id of c.ids) elenco.push(`- **${Forme.GLIFI[id].nome}** — \`${id}_…\``);
-  elenco.push('');
-}
-fs.writeFileSync(path.join(dirP, 'ELENCO.md'), elenco.join('\n'));
-console.log('✓ pittogrammi:', Forme.CATEGORIE_GLIFI.reduce((a, c) => a + c.ids.length, 0), '× 2 misure');
-// tavola con tutti i segni (stessa impaginazione della scheda Pittogrammi del sito)
-{
-  const cel = 26, outT = [];
-  let h = 8;
-  for (const c of Forme.CATEGORIE_GLIFI) {
-    outT.push(`<text x="5" y="${h + 6}" font-size="5" font-family="Helvetica,Arial" font-weight="bold">${c.nome}</text>`); h += 9;
-    c.ids.forEach((id, i) => {
-      const x = 5 + (i % 7) * cel, y = h + Math.floor(i / 7) * (cel + 6);
-      outT.push(`<g transform="translate(${x},${y})">${Forme.svgGlifo(id, { griglia: true, dimensione: 22, margine: 0 })}<text x="11" y="26.5" font-size="3" text-anchor="middle" font-family="Helvetica,Arial">${Forme.GLIFI[id].nome}</text></g>`);
-    });
-    h += Math.ceil(c.ids.length / 7) * (cel + 6) + 3;
-  }
-  const W = 7 * cel + 10;
-  fs.writeFileSync(path.join(dirP, 'tavola-pittogrammi.svg'), `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${h}mm" viewBox="0 0 ${W} ${h}"><rect width="100%" height="100%" fill="#fff"/>${outT.join('')}</svg>`);
-}

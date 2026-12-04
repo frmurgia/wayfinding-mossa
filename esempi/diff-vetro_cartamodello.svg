@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="131.9mm" height="102.0mm" viewBox="0 0 131.94 102.00">
-<text x="15" y="13" font-size="4.5" font-weight="bold" font-family="Helvetica, Arial">PIEGA · cartamodello · Differenziata · Vetro</text>
-<text x="15" y="19" font-size="3" fill="#555" font-family="Helvetica, Arial">scala 1:1 — stampare al 100% · blu tratteggio = verso l'alto (+) · rosso tratto-punto = verso il basso (−) · r = raggio curva</text>
-<path d="M116.94,27.00L15.00,27.00L15.00,87.00L116.94,87.00Z" fill="none" stroke="#000" stroke-width="0.35" fill-rule="evenodd"/>
-<line x1="75.00" y1="88.00" x2="75.00" y2="26.00" stroke="#d6423a" stroke-width="0.5" stroke-dasharray="5 2 1 2"/><text x="75.00" y="57.00" dx="1.5" dy="-1.5" font-size="3" fill="#d6423a" font-family="Helvetica, Arial">1: -180° r3</text>
-</svg>
