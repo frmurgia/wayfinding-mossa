@@ -8,7 +8,7 @@ Dal pittogramma disegnato dagli studenti al pezzo da stampare in 3D **a solo rie
 |---|---|
 | `pittogrammi/index.html` | gli studenti disegnano i segni sulla griglia (salvataggio su Supabase, tabella `pittogrammi_segni`). In alto il collegamento a PIEGA |
 | `pittogrammi/docente.html` | la pagina del docente |
-| `index.html` (PIEGA) | 1 pezzo piatto (forma) · 2 trama e stampa · 3 pieghe · 4 esporta. In alto: **← Disegna i pittogrammi** e **Guida** |
+| `index.html` (PIEGA) | 1 pezzo piatto (forma) · 2 trama e stampa · 3 pieghe · 4 esporta. In alto: **← Disegna i pittogrammi**, **Esempi** (i render dei cartelli della biblioteca, in `esempi-biblioteca/`) e **Guida** |
 
 ### I pittogrammi di PIEGA
 - Nei menu «Pittogramma» ci sono **solo i 23 scelti dalla classe**, in `js/scelti.js`. Il file si rigenera dagli SVG (griglia 12 × 12, linea 0,4) con `node tools/importa-scelti.js "<cartella degli SVG>"`. I nomi degli autori non vengono pubblicati.

@@ -186,3 +186,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .campioni button { border-radius: 50%; }
 .foglio { border: 1.5px solid var(--blu); }
 .foglio a, .nota a { color: var(--blu); }
+
+/* scheda Esempi */
+.esempi { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+.esempi figure { margin: 0; border: 1.5px solid var(--blu); }
+.esempi img { display: block; width: 100%; height: auto; aspect-ratio: 20 / 13; }
+.esempi figcaption { padding: 8px 10px; font-size: 13px; border-top: 1.5px solid var(--blu); }

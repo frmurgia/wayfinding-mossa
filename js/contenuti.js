@@ -101,5 +101,19 @@
     </ul>`;
   }
 
-  root.Contenuti = { guida };
+  // i cartelli della biblioteca come potrebbero diventare (render di progetto)
+  const ESEMPI_BIBLIOTECA = [
+    ['1-ingresso', 'Ingresso', 'Il cartello grande appeso: frecce, pittogrammi e nomi dei luoghi.'],
+    ['2-dettaglio', 'Da vicino', 'Pittogrammi e scritte sono pezzi in rilievo sulla base bianca.'],
+    ['3-corridoio', 'Corridoio', 'Le bandiere appese: si leggono da tutte e due le parti.'],
+    ['4-verticali', 'Verticali', 'I cartelli stretti sopra gli scaffali: un pittogramma e un nome.']
+  ];
+  function esempi() {
+    return `<h1>Esempi</h1>
+    <p class="sottotitolo">Come possono diventare i cartelli della biblioteca.</p>
+    <div class="esempi">${ESEMPI_BIBLIOTECA.map(e => `<figure><img src="esempi-biblioteca/${e[0]}.jpg" alt="${e[1]}: ${e[2]}">
+      <figcaption><b>${e[1]}.</b> ${e[2]}</figcaption></figure>`).join('')}</div>`;
+  }
+
+  root.Contenuti = { guida, esempi };
 })(typeof self !== 'undefined' ? self : globalThis);

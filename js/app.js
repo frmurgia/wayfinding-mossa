@@ -903,8 +903,8 @@
   }
 
   /* ----------------------------------------------------------- schede */
-  function apriScheda() {
-    $('contenutoSovrapposto').innerHTML = Contenuti.guida();
+  function apriScheda(nome) {
+    $('contenutoSovrapposto').innerHTML = nome === 'esempi' ? Contenuti.esempi() : Contenuti.guida();
     $('sovrapposto').classList.remove('nascosto');
     $('sovrapposto').querySelector('.foglio').scrollTop = 0;
   }
@@ -1016,7 +1016,8 @@
     $('expSVG').addEventListener('click', esportaSVG);
     $('inJSON').addEventListener('change', () => { const f = $('inJSON').files[0]; if (f) apriJSON(f); $('inJSON').value = ''; });
 
-    $('btnGuida').addEventListener('click', apriScheda);
+    $('btnGuida').addEventListener('click', () => apriScheda('guida'));
+    $('btnEsempi').addEventListener('click', () => apriScheda('esempi'));
     $('chiudiSovrapposto').addEventListener('click', chiudiScheda);
     $('sovrapposto').addEventListener('click', (e) => { if (e.target.id === 'sovrapposto') chiudiScheda(); });
 
@@ -1043,6 +1044,7 @@
   // si parte dal primo dei pittogrammi scelti dalla classe, sulla sua tessera
   S.progresso = 1;
   if (!apriSegno(Forme.glifoIniziale())) caricaEsempio('tessera', { progresso: 1 });
+  if (location.hash === '#esempi') apriScheda('esempi');      // dalla pagina di disegno
   requestAnimationFrame(ciclo);
   window.PIEGA = { S, caricaEsempio, apriSegno, inquadra };
 })();
