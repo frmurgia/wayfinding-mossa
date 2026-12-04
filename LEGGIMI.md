@@ -32,6 +32,7 @@ Tessera piatta · tessera a clip sul bordo · targhetta a bandiera da porta · s
 
 ### Esporta
 - **STL da stampare** — il pezzo piatto con la trama.
+- **STL solo base / STL solo segno** — con il segno in rilievo: base e segno in due file, nella stessa posizione (per stampare a due colori).
 - **STL piegato** — per controllare ingombri o fare render.
 - **Immagine PNG** — per le slide.
 - **Cartamodello SVG** — contorno e pieghe in scala 1:1, da stampare su carta e provare a piegare.

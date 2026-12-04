@@ -369,6 +369,11 @@
       $('infoStampa').innerHTML += '<br>Se il segno è fatto di più parti staccate, a parte escono tanti pezzetti: meglio <b>In rilievo sul pezzo</b>.';
     }
     $('expPitto').classList.toggle('nascosto', !g.pittogramma);
+    // segno in rilievo: base e segno si possono scaricare anche divisi (due colori, due file)
+    const divisi = !g.pittogramma && !!g.tag && g.tag.includes(1);
+    $('expBase').classList.toggle('nascosto', !divisi);
+    $('expSegno').classList.toggle('nascosto', !divisi);
+    if (divisi) $('infoStampa').innerHTML += '<br><b>STL divisi</b>: “solo base” e “solo segno” restano nella stessa posizione. Nello slicer caricali insieme come parti di un solo oggetto e dai un colore a ciascuno.';
     if (S.spec && S.spec.copia) $('infoStampa').innerHTML += '<br><b>Stampa questo pezzo 2 volte</b>: le due metà sono identiche.';
     const avv = (m ? m.avvisi.slice() : []);
     if (!entra) avv.push(`Il pezzo piatto (${w.toFixed(0)} × ${h.toFixed(0)} mm) non entra nel piatto ${pw} × ${ph}.`);
@@ -1007,6 +1012,14 @@
 
     $('selPiatto').addEventListener('change', aggiornaInfo);
     $('expPiatto').addEventListener('click', () => S.geom && S.geom.pos.length && scarica(new Blob([STL.scrivi(S.geom.posStampa || S.geom.pos, 'PIEGA piatto ' + nomeBase())]), `${nomeBase()}_da-stampare.stl`));
+    // i triangoli del pezzo piatto con un certo tag: 0 = base, 1 = segno in rilievo
+    const parte = (tag) => {
+      const g = S.geom, n = g.tag.length, out = [];
+      for (let i = 0; i < n; i++) if (g.tag[i] === tag) for (let k = 0; k < 9; k++) out.push(g.pos[i * 9 + k]);
+      return new Float32Array(out);
+    };
+    $('expBase').addEventListener('click', () => S.geom && S.geom.tag && scarica(new Blob([STL.scrivi(parte(0), 'PIEGA base ' + nomeBase())]), `${nomeBase()}_solo-base.stl`));
+    $('expSegno').addEventListener('click', () => S.geom && S.geom.tag && scarica(new Blob([STL.scrivi(parte(1), 'PIEGA segno ' + nomeBase())]), `${nomeBase()}_solo-segno.stl`));
     $('expPitto').addEventListener('click', () => S.geom && S.geom.pittogramma && scarica(new Blob([STL.scrivi(S.geom.pittogramma, 'PIEGA pittogramma ' + nomeBase())]), `${nomeBase()}_pittogramma.stl`));
     $('tPitto').addEventListener('change', () => { S.pittogramma = $('tPitto').value; programma(2); });
     $('chkCerniere').addEventListener('change', () => { S.cerniere = $('chkCerniere').checked; programma(2); });
