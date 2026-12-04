@@ -18,9 +18,11 @@
   };
 
   /* ---------- pittogrammi monolinea su griglia 10×10 ---------- */
-  /* ---------- i pittogrammi sono i segni disegnati dagli studenti ----------
-     La pagina pittogrammi/index.html li salva nel browser (localStorage, chiave CHIAVE_SEGNI):
-     qui diventano polilinee su una griglia 10 × 10, con il loro spessore di linea. */
+  /* ---------- i pittogrammi ----------
+     1. I segni scelti dalla classe: js/scelti.js (root.SEGNI_SCELTI), sempre presenti.
+     2. I segni che lo studente ha nella pagina di disegno: pittogrammi/index.html li salva nel
+        browser (localStorage, chiave CHIAVE_SEGNI) e qui si aggiungono in fondo all'elenco («Mio: …»).
+     Tutti sono polilinee su una griglia 10 × 10, con il loro spessore di linea. */
   const CHIAVE_SEGNI = 'segni-della-scuola';
 
   // la linea con gli angoli arrotondati: stessa funzione svolgi() di pittogrammi/index.html
@@ -67,7 +69,10 @@
   }
 
   const GLIFI = { nessuno: { nome: '— nessuno —', tratti: [] } };
-  let GLIFO_INIZIALE = 'nessuno';      // il segno proposto quando si sceglie una forma
+  const SCELTI = root.SEGNI_SCELTI || (typeof require === 'function' ? require('./scelti.js') : []);
+  for (const s of SCELTI) GLIFI[s.id] = { nome: s.nome, tratti: s.tratti, linea: s.linea, mm: s.mm, idSegno: 'scelto-' + s.id };
+  // il segno proposto quando si sceglie una forma: il primo dei scelti
+  const GLIFO_INIZIALE = SCELTI.length ? SCELTI[0].id : 'nessuno';
   (function leggiSegni() {
     let m = null;
     try { m = JSON.parse(root.localStorage.getItem(CHIAVE_SEGNI)); } catch (e) { /* senza memoria (o in node) non ci sono segni */ }
@@ -76,7 +81,7 @@
     m.segni.forEach((s, i) => {
       if (!s || !Array.isArray(s.tratti) || !s.tratti.length) return;
       GLIFI['s' + i] = daSegno(s, regole);
-      if (i === (m.att || 0) || GLIFO_INIZIALE === 'nessuno') GLIFO_INIZIALE = 's' + i;
+      GLIFI['s' + i].nome = 'Mio: ' + GLIFI['s' + i].nome;
     });
   })();
   const idDelSegno = (idSegno) => Object.keys(GLIFI).find(k => GLIFI[k].idSegno === idSegno) || null;

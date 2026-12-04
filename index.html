@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PIEGA — dal pittogramma al pezzo da stampare</title>
   <meta name="description" content="Dal pittogramma disegnato dalla classe al pezzo da stampare in 3D e piegare: segnaletica della biblioteca, IT Lorenzo Mossa, Oristano.">
-  <link rel="stylesheet" href="css/stile.css?v=20261204a">
+  <link rel="stylesheet" href="css/stile.css?v=20261204b">
 </head>
 <body>
   <header class="testata">
@@ -17,7 +17,7 @@
       </div>
     </div>
     <nav class="schede">
-      <a href="pittogrammi/index.html">← Torna ai pittogrammi</a>
+      <a href="pittogrammi/index.html">← Disegna i pittogrammi</a>
       <button id="btnGuida">Guida</button>
     </nav>
   </header>
@@ -29,6 +29,7 @@
         <h2><span>1</span> Pezzo piatto</h2>
         <div id="boxForma">
           <label class="campo largo"><span>Forma</span><select id="selForma"></select></label>
+          <p class="nota">Nel menu «Pittogramma» ci sono i segni scelti dalla classe. Per usare un segno tuo: <a href="pittogrammi/index.html">aprilo nella pagina di disegno</a> e premi STAMPA E PIEGA.</p>
           <div id="parametriForma" class="griglia2"></div>
         </div>
       </section>
@@ -146,11 +147,12 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/clipper.js"></script>
   <script src="vendor/earcut.min.js"></script>
-  <script src="js/stl.js?v=20261204a"></script>
-  <script src="js/trama.js?v=20261204a"></script>
-  <script src="js/piega.js?v=20261204a"></script>
-  <script src="js/forme.js?v=20261204a"></script>
-  <script src="js/contenuti.js?v=20261204a"></script>
-  <script src="js/app.js?v=20261204a"></script>
+  <script src="js/stl.js?v=20261204b"></script>
+  <script src="js/trama.js?v=20261204b"></script>
+  <script src="js/piega.js?v=20261204b"></script>
+  <script src="js/scelti.js?v=20261204b"></script>
+  <script src="js/forme.js?v=20261204b"></script>
+  <script src="js/contenuti.js?v=20261204b"></script>
+  <script src="js/app.js?v=20261204b"></script>
 </body>
 </html>

@@ -371,7 +371,6 @@
     $('expPitto').classList.toggle('nascosto', !g.pittogramma);
     if (S.spec && S.spec.copia) $('infoStampa').innerHTML += '<br><b>Stampa questo pezzo 2 volte</b>: le due metà sono identiche.';
     const avv = (m ? m.avvisi.slice() : []);
-    if (Forme.glifoIniziale() === 'nessuno') avv.push('Non trovo segni disegnati su questo computer: torna ai pittogrammi e disegnane uno.');
     if (!entra) avv.push(`Il pezzo piatto (${w.toFixed(0)} × ${h.toFixed(0)} mm) non entra nel piatto ${pw} × ${ph}.`);
     mostraAvvisi(avv);
     $('contaPieghe').textContent = S.pieghe.length ? `${S.pieghe.length}` : '';
@@ -1041,8 +1040,8 @@
   collega();
   impostaStrumento('sel');
   ridimensiona();
-  // dalla pagina pittogrammi si arriva con ?segno=<id del segno>: si parte da quel segno sulla sua tessera.
-  // Senza, si parte dal segno che lo studente stava disegnando; se non ne ha, dalla tessera vuota.
+  // dalla pagina di disegno si arriva con ?segno=<id del segno>: si parte da quel segno sulla sua tessera.
+  // Senza, si parte dal primo dei pittogrammi scelti dalla classe.
   const chiesto = new URLSearchParams(location.search).get('segno');
   S.progresso = 1;
   if (!apriSegno((chiesto && Forme.idDelSegno(chiesto)) || Forme.glifoIniziale())) caricaEsempio('tessera', { progresso: 1 });

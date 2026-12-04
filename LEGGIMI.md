@@ -6,14 +6,14 @@ Dal pittogramma disegnato dagli studenti al pezzo da stampare in 3D **a solo rie
 
 | Pagina | A cosa serve |
 |---|---|
-| `pittogrammi/index.html` | gli studenti disegnano i segni sulla griglia (salvataggio su Supabase, tabella `pittogrammi_segni`). Il pulsante **STAMPA E PIEGA** apre PIEGA con il segno scelto |
+| `pittogrammi/index.html` | gli studenti disegnano i segni sulla griglia (salvataggio su Supabase, tabella `pittogrammi_segni`). In alto il collegamento a PIEGA; il pulsante **STAMPA E PIEGA** apre PIEGA con il proprio segno |
 | `pittogrammi/docente.html` | la pagina del docente |
-| `index.html` (PIEGA) | 1 pezzo piatto (forma) · 2 trama e stampa · 3 pieghe · 4 esporta. In alto: **← Torna ai pittogrammi** e **Guida** |
+| `index.html` (PIEGA) | 1 pezzo piatto (forma) · 2 trama e stampa · 3 pieghe · 4 esporta. In alto: **← Disegna i pittogrammi** e **Guida** |
 
-### Come passa il segno
-La pagina pittogrammi salva i segni nel browser (`localStorage`, chiave `segni-della-scuola`). PIEGA li legge all’avvio (`js/forme.js`, `daSegno`) e li mette nei menu «Pittogramma» al posto dei vecchi segni già pronti. Con `index.html?segno=<id>` parte dal segno scelto, su una tessera alla sua misura vera (segno 60 mm → tessera 76 mm). La linea del segno resta in proporzione al disegno.
-
-PIEGA vede quindi solo i segni salvati **su quel computer** (quelli della coppia), non quelli delle altre coppie.
+### I pittogrammi di PIEGA
+- **I 23 scelti dalla classe** sono in `js/scelti.js` e compaiono sempre nei menu «Pittogramma». Il file si rigenera dagli SVG (griglia 12 × 12, linea 0,4) con `node tools/importa-scelti.js "<cartella degli SVG>"`. I nomi degli autori non vengono pubblicati.
+- **Un segno proprio**: la pagina di disegno salva i segni nel browser (`localStorage`, chiave `segni-della-scuola`); PIEGA li legge all’avvio (`js/forme.js`, `daSegno`) e li aggiunge in fondo al menu come «Mio: …». Con `index.html?segno=<id>` (pulsante STAMPA E PIEGA) parte da quel segno. Si vedono solo i segni salvati su quel computer.
+- Sulla tessera il segno ha la misura vera (segno 60 mm → tessera 76 mm) e la linea resta in proporzione al disegno.
 
 ### Forme
 Tessera piatta · tessera a clip sul bordo · targhetta a bandiera da porta · segnale a bandiera · molletta / appendiporta · fascia per colonna · piastra con una piega.
@@ -47,6 +47,7 @@ Per rigenerarli dopo una modifica alle forme: `node tools/esporta-esempi.js`.
 | `js/trama.js` | generatore delle trame (griglia, rombi, triangoli, nido d’ape, onde), bordo, zone cerniera, parti piene, fori, rilievi, estrusione |
 | `js/piega.js` | motore di piegatura: regioni, albero delle pieghe, curvatura con raggio reale, fasi |
 | `js/forme.js` | forme parametriche, lettura dei segni degli studenti, preimpostazioni delle forme |
+| `js/scelti.js` | i 23 pittogrammi scelti dalla classe (generato) |
 | `js/app.js` | interfaccia (three.js r147) |
 | `js/contenuti.js` | testo della Guida |
 | `js/stl.js` | scrittura STL |
