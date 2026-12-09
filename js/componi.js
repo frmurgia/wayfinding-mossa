@@ -10,7 +10,8 @@
   const P = 37.5, LW = 600, SCAFF = 115;            // passo della griglia, lunghezza lastra, pezzo da scaffale (75 + aletta 40)
   const BLU = '#2f49d1', BIANCO = '#ffffff', GIALLO = '#f2b600';
   const PLA = 'url(#plastica)';                     // la plastica riciclata blu/bianco, al posto del blu pieno
-  const MOTIVI = ['righe', 'rombi', 'puntini', 'onde', 'liscia'];
+  const GENERATIVI = ['labirinto', 'archi', 'cerchi', 'trattini', 'triangoli'];   // ogni modulo è diverso: lo decide il seme
+  const MOTIVI = GENERATIVI.concat(['righe', 'rombi', 'puntini', 'onde', 'liscia']);
   const FORMATI = [[37.5, 37.5], [75, 37.5], [75, 75], [150, 75], [225, 75], [150, 150]];
   const CHIAVE = 'biblioteca-proposta-v1';
   const $ = (id) => document.getElementById(id);
@@ -92,10 +93,38 @@
       rombi: [p, `<path d="M${p / 2} ${p / 2 - v / 2}L${p / 2 + v / 2} ${p / 2}L${p / 2} ${p / 2 + v / 2}L${p / 2 - v / 2} ${p / 2}Z" fill="${c}"/>`],
       puntini: [p, `<circle cx="${p / 2}" cy="${p / 2}" r="${v / 2}" fill="${c}"/>`],
       onde: [2 * p, `<path d="M0 ${p / 2}Q${p / 2} ${p / 2 - p * 0.7} ${p} ${p / 2}T${2 * p} ${p / 2}" fill="none" stroke="${c}" stroke-width="${v}"/>`] }[m.ref];
+    if (GENERATIVI.includes(m.ref)) return genera(m, w, h, p, v, c);
     if (!f) return '';
     const b = 3.75;
     return `<pattern id="${id}" width="${f[0]}" height="${p}" patternUnits="userSpaceOnUse" patternTransform="translate(${w / 2} ${h / 2}) rotate(${+m.ang || 0})">${f[1]}</pattern>` +
       `<rect x="${b}" y="${b}" width="${w - 2 * b}" height="${h - 2 * b}" fill="url(#${id})"/>`;
+  }
+  // moduli decorativi generativi: una griglia di caselle, in ognuna una scelta a caso (sempre la stessa per lo stesso seme)
+  function genera(m, w, h, p, v, c) {
+    let seme = (+m.seme || 1) >>> 0;
+    const caso = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296; };
+    const nx = Math.max(1, Math.floor((w - 6) / p)), ny = Math.max(1, Math.floor((h - 6) / p));
+    const x0 = (w - nx * p) / 2, y0 = (h - ny * p) / 2, n = (q) => +q.toFixed(2);
+    let d = '', pieni = '';
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const x = x0 + i * p, y = y0 + j * p, r = caso(), q = v / 2 + 0.6;        // q: margine nella casella
+      if (m.ref === 'labirinto') d += r < 0.5 ? `M${n(x + q)} ${n(y + q)}L${n(x + p - q)} ${n(y + p - q)}` : `M${n(x + p - q)} ${n(y + q)}L${n(x + q)} ${n(y + p - q)}`;
+      else if (m.ref === 'archi') {
+        const a = p / 2;
+        d += r < 0.5 ? `M${n(x + a)} ${n(y + q)}A${n(a - q)} ${n(a - q)} 0 0 1 ${n(x + q)} ${n(y + a)}M${n(x + a)} ${n(y + p - q)}A${n(a - q)} ${n(a - q)} 0 0 1 ${n(x + p - q)} ${n(y + a)}`
+          : `M${n(x + a)} ${n(y + q)}A${n(a - q)} ${n(a - q)} 0 0 0 ${n(x + p - q)} ${n(y + a)}M${n(x + a)} ${n(y + p - q)}A${n(a - q)} ${n(a - q)} 0 0 0 ${n(x + q)} ${n(y + a)}`;
+      } else if (m.ref === 'cerchi') {
+        const rr = Math.min(v / 2, p / 2 - 0.6) * (0.35 + 0.65 * r);
+        pieni += `M${n(x + p / 2 - rr)} ${n(y + p / 2)}a${n(rr)} ${n(rr)} 0 1 0 ${n(2 * rr)} 0a${n(rr)} ${n(rr)} 0 1 0 ${n(-2 * rr)} 0Z`;
+      } else if (m.ref === 'trattini') {
+        if (r < 0.4) d += `M${n(x + q)} ${n(y + p / 2)}H${n(x + p - q)}`; else if (r < 0.8) d += `M${n(x + p / 2)} ${n(y + q)}V${n(y + p - q)}`;
+      } else {                                                                 // triangoli: mezzo quadrato, in uno dei quattro versi
+        const k = Math.floor(r * 4), a = 0.7, A = [x + a, y + a], B = [x + p - a, y + a], C = [x + p - a, y + p - a], D = [x + a, y + p - a];
+        const t = [[A, B, D], [A, B, C], [B, C, D], [A, C, D]][k];
+        pieni += 'M' + t.map(u => n(u[0]) + ' ' + n(u[1])).join('L') + 'Z';
+      }
+    }
+    return (d ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${v}" stroke-linecap="round"/>` : '') + (pieni ? `<path d="${pieni}" fill="${c}"/>` : '');
   }
   function scaffale(m) {                               // pittogramma in piedi, sotto la piega e l'aletta che va sul ripiano
     const fg = BLU, bg = BIANCO, t = tracciato(m.ref);   // solo stampa 3D: base bianca, segno blu a incastro
@@ -254,6 +283,8 @@
     if (mostra && document.activeElement !== t) t.value = m.testo || '';
     const b = !!m && m.t === 'base';
     $('motCtl').classList.toggle('nascosto', !b);
+    const gen = b && GENERATIVI.includes(m.ref);
+    $('mGenera').classList.toggle('nascosto', !gen); $('mAng').parentElement.classList.toggle('nascosto', gen);
     if (b) { $('mTipo').value = m.ref; for (const [id, k] of [['mPasso', 'passo'], ['mVuoto', 'vuoto'], ['mAng', 'ang']]) if (document.activeElement !== $(id)) $(id).value = m[k]; }
     $('bBianca150').disabled = S.bianche.filter(b => b.h === 150).length >= 2;
     $('bBianca75').disabled = S.bianche.filter(b => b.h === 75).length >= 2;
@@ -306,7 +337,7 @@
     if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · stampa 3D: base bianca con l’incastro + segno blu`, `<a href="piega.html#scaffale=${m.ref}">apri in 3D e scarica l’STL</a>`];
     if (m.t === 'pitt') { const f = sigla(tracciato(m.ref).nome); return [`Pittogramma 75 × 75 · ${tracciato(m.ref).nome} · ${col}`, /^bib_/.test(m.ref) ? 'da preparare' : `${f}_base-sede.stl + ${f}_segno.stl`]; }
     if (m.t === 'freccia') return [`Freccia ${m.ref} · base ${m.lato} × ${m.lato} · ${col}`, `base-${m.lato}x${m.lato}-sede-freccia-${m.ref}.stl + freccia-${m.lato === 75 ? 50 : 100}mm.stl`];
-    if (m.t === 'base') return [`Tessera ${m.ref === 'liscia' ? 'liscia' : 'con motivo cavo a ' + m.ref} ${num(m.w)} × ${num(m.h)} · ${m.inv ? 'plastica riciclata' : 'bianca'}`, m.ref === 'liscia' ? `base-liscia_${m.w}x${m.h}.stl` : `da preparare: passo ${num(m.passo)}, vuoto ${num(m.vuoto)}, angolo ${m.ang}°`];
+    if (m.t === 'base') return [`Tessera ${m.ref === 'liscia' ? 'liscia' : 'con motivo cavo a ' + m.ref} ${num(m.w)} × ${num(m.h)} · ${m.inv ? 'plastica riciclata' : 'bianca'}`, m.ref === 'liscia' ? `base-liscia_${m.w}x${m.h}.stl` : GENERATIVI.includes(m.ref) ? `da preparare: passo ${num(m.passo)}, vuoto ${num(m.vuoto)}, seme ${m.seme}` : `da preparare: passo ${num(m.passo)}, vuoto ${num(m.vuoto)}, angolo ${m.ang}°`];
     return [`Scritta «${(m.testo || '').toUpperCase()}» ${m.w} × ${m.h} · ${col}`, 'da preparare'];
   }
   function elenco() {
@@ -341,7 +372,7 @@
       if (m.t === 'pitt' && !SEGNI.find(s => s.id === c.ref)) continue;
       if (m.t === 'freccia') c.lato = m.lato === 150 ? 150 : 75;
       if (m.t === 'base' || m.t === 'scritta') { c.w = +m.w || 75; c.h = +m.h || 75; }
-      if (m.t === 'base') { c.passo = +m.passo || 7.5; c.vuoto = +m.vuoto || 2.4; c.ang = +m.ang || 0; }
+      if (m.t === 'base') { c.passo = +m.passo || 7.5; c.vuoto = +m.vuoto || 2.4; c.ang = +m.ang || 0; c.seme = +m.seme || 1; }
       if (m.t === 'scritta') c.testo = String(m.testo || '');
       if (!libero(c, zona(c.z), c.x, c.y)) S.moduli.push(c);
     }
@@ -466,18 +497,20 @@
     $('palFrecce').innerHTML = [75, 150].map(l => ['dritta', 'diagonale'].map(r => pezzo(nuovo({ t: 'freccia', ref: r, lato: l }), `${r} ${l}`)).join('')).join('');
     $('palSigle').innerHTML = ['IT', 'EN', 'SP', 'DE', 'FR'].map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
     $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [225, 'RICEVIMENTO'], [150, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
-    $('selMotivo').innerHTML = MOTIVI.map(m => `<option value="${m}">Motivo: ${m}</option>`).join('');
+    $('selMotivo').innerHTML = $('mTipo').innerHTML;
     basi();
   }
   let primaBase = -1;
   function basi() {
     if (primaBase < 0) primaBase = PAL.length; else PAL.length = primaBase;
     const mo = $('selMotivo').value || MOTIVI[0];
-    $('palBasi').innerHTML = FORMATI.map(([w, h]) => pezzo({ t: 'base', ref: mo, w, h, rot: 0, inv: false, passo: 7.5, vuoto: 2.4, ang: 0 }, `${num(w)} × ${num(h)}`)).join('');
+    $('palBasi').innerHTML = FORMATI.map(([w, h]) => pezzo({ t: 'base', ref: mo, w, h, rot: 0, inv: false, passo: GENERATIVI.includes(mo) ? 12.5 : 7.5, vuoto: mo === 'cerchi' ? 9 : 2.4, ang: 0, seme: 7 }, `${num(w)} × ${num(h)}`)).join('');
   }
   $('moduli').addEventListener('pointerdown', (e) => {
     const el = e.target.closest('.pezzo'); if (!el || e.button) return;
-    inizia(e, Object.assign({}, PAL[+el.dataset.k]), true, 0.5, 0.5);
+    const nuovo = Object.assign({}, PAL[+el.dataset.k]);
+    if (nuovo.t === 'base') nuovo.seme = 1 + Math.floor(Math.random() * 99999);      // ogni modulo decorativo nasce diverso
+    inizia(e, nuovo, true, 0.5, 0.5);
   });
   $('selMotivo').addEventListener('change', basi);
 
@@ -497,7 +530,9 @@
     e.target.value = '';
   });
   for (const k of ['classe', 'gruppo', 'studenti']) $(k).addEventListener('input', () => { S[k] = $(k).value; salva(); intestazione(); });
-  $('mTipo').innerHTML = MOTIVI.map(m => `<option value="${m}">${m}</option>`).join('');
+  const opzMotivi = '<optgroup label="Generativi">' + GENERATIVI.map(m => `<option value="${m}">${m}</option>`).join('') + '</optgroup><optgroup label="Regolari">' + MOTIVI.filter(m => !GENERATIVI.includes(m)).map(m => `<option value="${m}">${m}</option>`).join('') + '</optgroup>';
+  $('mTipo').innerHTML = opzMotivi;
+  $('mGenera').addEventListener('click', () => { const m = scelto(); if (m && m.t === 'base') { m.seme = 1 + Math.floor(Math.random() * 99999); salva(); disegna(); } });
   $('mTipo').addEventListener('change', () => { const m = scelto(); if (m && m.t === 'base') { m.ref = $('mTipo').value; salva(); disegna(); } });
   for (const [id, k] of [['mPasso', 'passo'], ['mVuoto', 'vuoto'], ['mAng', 'ang']]) $(id).addEventListener('input', () => {
     const m = scelto(), v = parseFloat($(id).value.replace(',', '.'));
