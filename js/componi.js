@@ -197,13 +197,14 @@
     }
     return '';
   }
+  const passoDi = (lato) => lato % 75 ? P : 75;      // si va di modulo intero (75); a mezzo modulo solo le tessere da 37,5
   const scatto = (v, p, max) => Math.max(0, Math.min(Math.round(v / p) * p, max));
   function posa(m, p, fx, fy) {                         // dove cadrebbe il modulo con il puntatore in p
     const z = ZONE.find(q => p.x >= -6 && p.x <= LW + 6 && p.y >= q.y0 - 2 && p.y <= q.y0 + q.h + 2);
     if (!z) { const [W, H] = dim(m, m.z === 'sc' ? 'sc' : ''); return { z: null, ax: p.x - fx * W, ay: p.y - fy * H }; }
     const [W, H] = dim(m, z.id);
-    const x = scatto(p.x - fx * W, P, Math.max(0, LW - W));
-    const y = scatto(p.y - z.y0 - fy * H, z.id === 'sc' ? SCAFF : P, Math.max(0, z.h - H));
+    const x = scatto(p.x - fx * W, passoDi(W), Math.max(0, LW - W));
+    const y = scatto(p.y - z.y0 - fy * H, z.id === 'sc' ? SCAFF : passoDi(H), Math.max(0, z.h - H));
     return { z, x, y, ax: x, ay: z.y0 + y, errore: libero(m, z, x, y) };
   }
 
@@ -303,8 +304,8 @@
   function elimina() { const m = scelto(); if (!m) return; S.moduli = S.moduli.filter(o => o !== m); sel = null; salva(); disegna(); }
   function duplica() {
     const m = scelto(); if (!m) return;
-    const z = zona(m.z), c = Object.assign({}, m), [W, H] = dim(m, m.z), py = m.z === 'sc' ? SCAFF : P;
-    for (let y = 0; y + H <= z.h + 0.01; y += py) for (let x = 0; x + W <= LW + 0.01; x += P) {
+    const z = zona(m.z), c = Object.assign({}, m), [W, H] = dim(m, m.z), py = m.z === 'sc' ? SCAFF : passoDi(H);
+    for (let y = 0; y + H <= z.h + 0.01; y += py) for (let x = 0; x + W <= LW + 0.01; x += passoDi(W)) {
       if (!libero(c, z, x, y)) { c.id = 'm' + (S.n++); c.x = x; c.y = y; S.moduli.push(c); sel = c.id; salva(); disegna(); return; }
     }
     dici('In questa lastra non c’è più posto.');
