@@ -19,11 +19,11 @@
   const num = (v) => String(v).replace('.', ',');
   const svg = $('svg');
 
-  const vuoto = () => ({ classe: '', gruppo: '', studenti: '', rid: '', bianche: [], sezioni: {}, moduli: [], n: 1 });
+  const vuoto = () => ({ classe: '', gruppo: '', studenti: '', rid: '', bianche: [], sezioni: {}, moduli: [], pannello: null, n: 1 });
   let DOCENTE = location.hash === '#docente';
   const PAGINE = { lastre: '1 · Biblioteca: lastre', scuola: '3 · Scuola' };      // la parte 2, il pezzo da scaffale in 3D, è piega.html
   let PAG = PAGINE[location.hash.slice(1)] ? location.hash.slice(1) : 'lastre';
-  const paginaDi = (zid) => zid === 'sc' ? 'scaffali' : zid === 'sw' ? 'scuola' : 'lastre';
+  const paginaDi = (zid) => zid === 'sc' ? 'scaffali' : zid === 'sw' || zid === 'mp' ? 'scuola' : 'lastre';
   let S = vuoto(), sel = null, drag = null, ZONE = [], TUTTE = [];
 
   /* ---------------------------------------------------------------- zone */
@@ -34,7 +34,8 @@
       { id: 'b3', nome: 'LASTRA 3 · blu/bianco 75 × 600', h: 75, col: 'blu' }
     ];
     S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco madreperla ${b.h} × 600`, h: b.h, col: 'bianco' }));
-    z.push({ id: 'sw', nome: 'LA SCUOLA · pianta del piano della biblioteca', h: 262, col: 'libero' });
+    z.push({ id: 'sw', nome: 'IL PANNELLO PER LA SCUOLA · 600 × 300', h: 300, col: 'libero' });
+    z.push({ id: 'mp', nome: 'DOVE VA IL PANNELLO · pianta del piano della biblioteca', h: 262, col: 'pianta' });
     TUTTE = z;
     const v = z.filter(q => paginaDi(q.id) === PAG);       // si disegna solo la pagina aperta
     let y = 4;
@@ -59,7 +60,7 @@
   const BORDO = '#16307f';
   const cavo = (attr, fg, w, scala) => (fg === PLA ? `<path ${attr} ${linea(BORDO, w + 1.1 / scala)}/>` : '') + `<path ${attr} ${linea(fg, w)}/>`;
   /* la pianta del piano (ridisegnata dalla planimetria esposta a scuola): stanze in punti della foto, poi in scala */
-  const KM = 0.3, PM = 2.5;                             // scala dei moduli sulla pianta, passo di aggancio
+  const KM = 0.12, PW = 600, PH = 300;                  // il pannello in miniatura sulla pianta
   const STANZE = [
     [137, 208, 297, 345, 'BIBLIOTECA'], [297, 208, 405, 345, 'AULA 63'], [410, 222, 508, 328, 'WC'],
     [508, 288, 626, 375, 'AULA 10'], [626, 288, 742, 375, 'AULA 12'], [742, 288, 860, 375, 'AULA 14'],
@@ -81,6 +82,19 @@
     for (const [x, y, n] of SCRITTE_PIANTA) s += `<text x="${X(x)}" y="${Y(y)}" font-size="3.6" fill="${BLU}" opacity=".6" text-anchor="middle">${n}</text>`;
     return s;
   }
+  function mini(z) {                                    // il pannello composto, piccolo, nel punto scelto sulla pianta
+    const p = S.pannello;
+    if (!p) return `<text x="${LW / 2}" y="${z.y0 + z.h - 8}" font-size="7" font-weight="700" fill="${BLU}" text-anchor="middle">Clic sulla pianta per piazzare il pannello, poi trascinalo.</text>`;
+    const dentro = S.moduli.filter(m => m.z === 'sw').map(m => gModulo(m, m.x, m.y, 'sw', '')).join('').split('class="mod ').join('class="');
+    return `<g class="mini" transform="translate(${p.x} ${z.y0 + p.y})" style="cursor:grab"><rect x="-1.5" y="-1.5" width="${PW * KM + 3}" height="${PH * KM + 3}" fill="${GIALLO}"/>` +
+      `<g transform="scale(${KM})"><rect width="${PW}" height="${PH}" fill="#fff" stroke="${BLU}" stroke-width="6"/>${dentro}</g></g>`;
+  }
+  function piazza(e) {                                  // sposta il pannello sulla pianta seguendo il puntatore
+    const z = ZONE.find(q => q.id === 'mp'); if (!z || DOCENTE) return;
+    const p = punto(e), w = PW * KM, h = PH * KM;
+    S.pannello = { x: +Math.max(0, Math.min(p.x - w / 2, LW - w)).toFixed(1), y: +Math.max(0, Math.min(p.y - z.y0 - h / 2, z.h - h)).toFixed(1) };
+    disegna();
+  }
   function lati(m) {                                   // misure del modulo non ruotato
     if (m.t === 'pitt') return [75, 75];
     if (m.t === 'freccia') return [m.lato, m.lato];
@@ -88,8 +102,8 @@
   }
   function dim(m, zid) {                               // ingombro sul tavolo
     if (zid === 'sc') return [75, SCAFF];
-    const [w, h] = lati(m), k = zid === 'sw' ? KM : 1;      // sulla pianta i moduli sono segnaposto piccoli
-    return m.rot % 2 ? [h * k, w * k] : [w * k, h * k];
+    const [w, h] = lati(m);
+    return m.rot % 2 ? [h, w] : [w, h];
   }
   function contenuto(m) {
     const [w, h] = lati(m), fg = m.inv ? BIANCO : BLU, bg = m.inv ? PLA : BIANCO;      // i segni restano blu pieno: si leggono meglio
@@ -161,7 +175,7 @@
     const [W, H] = dim(m, zid);
     let dentro;
     if (zid === 'sc') dentro = scaffale(m);
-    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90})${zid === 'sw' ? ` scale(${KM})` : ''} translate(${-w / 2} ${-h / 2})">${zid === 'sw' ? contenuto(m).split(PLA).join(BLU) : contenuto(m)}</g>`; }
+    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90}) translate(${-w / 2} ${-h / 2})">${zid === 'sw' ? contenuto(m).split(PLA).join(BLU) : contenuto(m)}</g>`; }
     return `<g class="mod ${classe || ''}" data-id="${m.id || ''}" transform="translate(${x} ${y})">${dentro}${sopra ? sopra(W, H) : ''}</g>`;
   }
   const cornice = (col) => (W, H) => `<rect x="-1" y="-1" width="${W + 2}" height="${H + 2}" fill="none" stroke="${col}" stroke-width="2.4"/>`;
@@ -172,15 +186,15 @@
     for (const z of ZONE) {
       const ty = z.y0 - 6;
       s += `<text x="0" y="${ty}" font-size="8" font-weight="700" fill="${BLU}">${esc(z.nome)}</text>`;
-      if (z.id !== 'sc' && z.id !== 'sw') {
+      if (z.id !== 'sc' && z.id !== 'mp') {
         const cosa = z.id === 'sw' ? 'LUOGO' : 'SEZIONE';
         const sx = z.col === 'bianco' ? 562 : LW;
         s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end">${cosa}: <tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
         if (z.col === 'bianco') s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="8" font-weight="700" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
       }
-      const fondo = z.col === 'blu' ? PLA : z.col === 'bianco' ? 'url(#perla)' : z.col === 'libero' ? '#ffffff' : '#eef0fb';
+      const fondo = z.col === 'blu' ? PLA : z.col === 'bianco' ? 'url(#perla)' : z.col === 'libero' || z.col === 'pianta' ? '#ffffff' : '#eef0fb';
       s += `<rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="${fondo}" stroke="${BLU}" stroke-width=".8"${z.col === 'scaffali' || z.col === 'libero' ? ' stroke-dasharray="4 3"' : ''}/>`;
-      if (z.id === 'sw') { s += pianta(z.y0); continue; }
+      if (z.id === 'mp') { s += `<g class="pianta"><rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="#fff" fill-opacity="0"/>${pianta(z.y0)}${mini(z)}</g>`; continue; }
       const g = z.col === 'blu' ? 'rgba(255,255,255,.28)' : 'rgba(47,73,209,.25)';
       const py = z.id === 'sc' ? SCAFF : 75;
       for (let x = 75; x < LW; x += 75) s += `<line x1="${x}" y1="${z.y0}" x2="${x}" y2="${z.y0 + z.h}" stroke="${g}" stroke-width=".4"/>`;
@@ -201,7 +215,7 @@
 
   const CONSEGNE = {
     lastre: '<b>PARTE 1 · LE LASTRE DELLA BIBLIOTECA.</b> Le lastre blu/bianco vanno appese in alto, per le macro sezioni: qui vanno bene anche le frecce. Le lastre bianche si aggiungono solo se servono. Clic su «SEZIONE» per scrivere dove va la lastra.',
-    scuola: '<b>PARTE 3 · IL WAYFINDING DELLA SCUOLA.</b> Trascinate ogni pittogramma sulla pianta, nel punto dove andrebbe il cartello. Usate le frecce per indicare la direzione nei corridoi. Per ora c’è un solo piano, quello della biblioteca.'
+    scuola: '<b>PARTE 3 · UN PANNELLO PER LA SCUOLA.</b> Componete un grande pannello per un altro luogo della scuola, come avete fatto con le lastre. Clic su «LUOGO» per scrivere dove va. Poi, nella pianta qui sotto, fate clic nel punto dove andrebbe appeso: il pannello si può trascinare.'
   };
   function pagina() {
     document.querySelectorAll('#pagine a').forEach(a => a.classList.toggle('att', a.dataset.p === PAG));
@@ -212,6 +226,7 @@
   /* ------------------------------------------------------------ regole */
   function libero(m, z, x, y) {
     if (z.id === 'sc' && m.t !== 'pitt') return 'Negli scaffali vanno solo i pittogrammi.';
+    if (z.id === 'mp') return 'I moduli vanno nel pannello qui sopra; sulla pianta si sposta il pannello intero.';
     const [W, H] = dim(m, z.id);
     if (x < -0.01 || y < -0.01 || x + W > LW + 0.01 || y + H > z.h + 0.01) return 'Qui il modulo non entra.';
     for (const o of S.moduli) {
@@ -227,8 +242,8 @@
     const z = ZONE.find(q => p.x >= -6 && p.x <= LW + 6 && p.y >= q.y0 - 2 && p.y <= q.y0 + q.h + 2);
     if (!z) { const [W, H] = dim(m, m.z === 'sc' ? 'sc' : ''); return { z: null, ax: p.x - fx * W, ay: p.y - fy * H }; }
     const [W, H] = dim(m, z.id);
-    const x = scatto(p.x - fx * W, z.id === 'sw' ? PM : passoDi(W), Math.max(0, LW - W));
-    const y = scatto(p.y - z.y0 - fy * H, z.id === 'sc' ? SCAFF : z.id === 'sw' ? PM : passoDi(H), Math.max(0, z.h - H));
+    const x = scatto(p.x - fx * W, passoDi(W), Math.max(0, LW - W));
+    const y = scatto(p.y - z.y0 - fy * H, z.id === 'sc' ? SCAFF : passoDi(H), Math.max(0, z.h - H));
     return { z, x, y, ax: x, ay: z.y0 + y, errore: libero(m, z, x, y) };
   }
 
@@ -289,6 +304,13 @@
       inizia(e, m, false, (p.x - m.x) / W, (p.y - z.y0 - m.y) / H);
       return;
     }
+    if (e.target.closest('.pianta')) {
+      if (DOCENTE) return;
+      e.preventDefault(); piazza(e);
+      const su = () => { window.removeEventListener('pointermove', piazza); window.removeEventListener('pointerup', su); salva(); };
+      window.addEventListener('pointermove', piazza); window.addEventListener('pointerup', su);
+      return;
+    }
     const sz = e.target.closest('.sez'), tg = e.target.closest('.togli');
     if (sz) return chiediSezione(sz.dataset.z);
     if (tg) return togliLastra(tg.dataset.z);
@@ -328,8 +350,8 @@
   function elimina() { const m = scelto(); if (!m) return; S.moduli = S.moduli.filter(o => o !== m); sel = null; salva(); disegna(); }
   function duplica() {
     const m = scelto(); if (!m) return;
-    const z = zona(m.z), c = Object.assign({}, m), [W, H] = dim(m, m.z), py = m.z === 'sc' ? SCAFF : m.z === 'sw' ? H : passoDi(H);
-    for (let y = 0; y + H <= z.h + 0.01; y += py) for (let x = 0; x + W <= LW + 0.01; x += m.z === 'sw' ? W : passoDi(W)) {
+    const z = zona(m.z), c = Object.assign({}, m), [W, H] = dim(m, m.z), py = m.z === 'sc' ? SCAFF : passoDi(H);
+    for (let y = 0; y + H <= z.h + 0.01; y += py) for (let x = 0; x + W <= LW + 0.01; x += passoDi(W)) {
       if (!libero(c, z, x, y)) { c.id = 'm' + (S.n++); c.x = x; c.y = y; S.moduli.push(c); sel = c.id; salva(); disegna(); return; }
     }
     dici('In questa lastra non c’è più posto.');
@@ -368,7 +390,7 @@
   function elenco() {
     const sez = TUTTE.map(z => {
       const n = S.moduli.filter(m => m.z === z.id).length;
-      return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(z.id === 'sw' ? 'pianta' : S.sezioni[z.id] || '—')}</td></tr>`;
+      return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(z.id === 'mp' ? (S.pannello ? 'pannello piazzato' : 'pannello da piazzare') : S.sezioni[z.id] || '—')}</td></tr>`;
     }).join('');
     $('elenco').innerHTML =
       `<h2>LE PARTI DELLA PROPOSTA</h2><table><tr><th>Moduli</th><th>Parte</th><th>Sezione o luogo</th></tr>${sez}</table>`;
@@ -384,9 +406,10 @@
     n.gruppo = String(o.gruppo || ''); n.classe = String(o.classe || ''); n.studenti = String(o.studenti || ''); n.rid = String(o.rid || ''); n.n = +o.n || 1;
     n.bianche = (o.bianche || []).filter(b => b && (b.h === 150 || b.h === 75)).map(b => ({ id: String(b.id), h: b.h }));
     for (const k of Object.keys(o.sezioni || {})) n.sezioni[k] = String(o.sezioni[k]);
+    if (o.pannello && isFinite(o.pannello.x) && isFinite(o.pannello.y)) n.pannello = { x: Math.max(0, Math.min(+o.pannello.x, LW - PW * KM)), y: Math.max(0, Math.min(+o.pannello.y, 262 - PH * KM)) };
     const prima = S; S = n; ZONE = zone();
     for (const m of o.moduli) {
-      if (!m || !['pitt', 'freccia', 'base', 'scritta'].includes(m.t) || !zona(m.z)) continue;
+      if (!m || !['pitt', 'freccia', 'base', 'scritta'].includes(m.t) || !zona(m.z) || m.z === 'mp') continue;
       const c = { id: 'm' + (S.n++), t: m.t, ref: String(m.ref || ''), z: m.z, x: +m.x || 0, y: +m.y || 0, rot: (+m.rot || 0) % 4, inv: !!m.inv };
       if (m.t === 'pitt' && !SEGNI.find(s => s.id === c.ref)) continue;
       if (m.t === 'freccia') c.lato = m.lato === 150 ? 150 : 75;
