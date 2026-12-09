@@ -4,7 +4,8 @@
    ============================================================ */
 (function () {
   'use strict';
-  const SEGNI = window.SEGNI_SCELTI || [];
+  // in questo esercizio solo i pezzi della biblioteca: due segni della classe e quelli delle sezioni
+  const SEGNI = (window.SEGNI_SCELTI || []).filter(s => /BIBLIOTECA|SILENZIO/.test(s.nome)).concat(window.SEGNI_BIBLIOTECA || []);
   const P = 37.5, LW = 600, SCAFF = 115;            // passo della griglia, lunghezza lastra, pezzo da scaffale (75 + aletta 40)
   const BLU = '#2f49d1', BIANCO = '#ffffff', GIALLO = '#f2b600';
   const MOTIVI = ['liscia', 'righe', 'rombi', 'puntini', 'onde'];
@@ -265,7 +266,7 @@
   function voce(m) {
     const col = m.inv ? 'base blu, segno bianco' : 'base bianca, segno blu';
     if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · ${col}`, `<a href="piega.html#scaffale=${m.ref}">apri in 3D e scarica l’STL</a>`];
-    if (m.t === 'pitt') { const f = sigla(tracciato(m.ref).nome); return [`Pittogramma 75 × 75 · ${tracciato(m.ref).nome} · ${col}`, `${f}_base-sede.stl + ${f}_segno.stl`]; }
+    if (m.t === 'pitt') { const f = sigla(tracciato(m.ref).nome); return [`Pittogramma 75 × 75 · ${tracciato(m.ref).nome} · ${col}`, /^bib_/.test(m.ref) ? 'da preparare' : `${f}_base-sede.stl + ${f}_segno.stl`]; }
     if (m.t === 'freccia') return [`Freccia ${m.ref} · base ${m.lato} × ${m.lato} · ${col}`, `base-${m.lato}x${m.lato}-sede-freccia-${m.ref}.stl + freccia-${m.lato === 75 ? 50 : 100}mm.stl`];
     if (m.t === 'base') return [`Base ${m.ref} ${num(m.w)} × ${num(m.h)} · ${m.inv ? 'blu' : 'bianca'}`, `base-${m.ref}_${m.w}x${m.h}.stl`];
     return [`Scritta «${(m.testo || '').toUpperCase()}» ${m.w} × ${m.h} · ${col}`, 'da preparare'];
@@ -407,7 +408,7 @@
     $('palPitt').innerHTML = SEGNI.map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('');
     $('palFrecce').innerHTML = [75, 150].map(l => ['dritta', 'diagonale'].map(r => pezzo(nuovo({ t: 'freccia', ref: r, lato: l }), `${r} ${l}`)).join('')).join('');
     $('palSigle').innerHTML = ['IT', 'EN', 'SP', 'DE', 'FR'].map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
-    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `scritta ${w} × 75`)).join('');
+    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [225, 'RICEVIMENTO'], [150, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
     $('selMotivo').innerHTML = MOTIVI.map(m => `<option value="${m}">Motivo: ${m}</option>`).join('');
     basi();
   }

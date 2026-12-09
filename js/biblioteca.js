@@ -1,0 +1,11 @@
+/* I pittogrammi della biblioteca (griglia 10 × 10), da lezione-3-pittogrammi/cartelli-3d/risorse/pittogrammi. */
+(function (root) {
+  root.SEGNI_BIBLIOTECA = [
+    {"id":"bib_dizionario","nome":"DIZIONARIO","linea":0.73,"mm":57,"tratti":[{"pts":[[5.0,6.8],[1.2,8.0],[1.2,1.6],[5.0,0.4],[8.8,1.6],[8.8,8.0],[5.0,6.8]],"chiusa":false},{"pts":[[5.0,6.8],[5.0,0.4]],"chiusa":false},{"pts":[[2.6,5.8],[3.8,5.4]],"chiusa":false},{"pts":[[6.2,5.4],[7.4,5.8]],"chiusa":false}]},
+    {"id":"bib_libri_testo","nome":"LIBRI DI TESTO","linea":0.73,"mm":57,"tratti":[{"pts":[[1.6,3.2],[8.4,3.2],[8.4,1.0],[1.6,1.0]],"chiusa":true},{"pts":[[2.4,5.8],[7.6,5.8],[7.6,3.6],[2.4,3.6]],"chiusa":true},{"pts":[[1.8,8.4],[7.0,8.4],[7.0,6.2],[1.8,6.2]],"chiusa":true}]},
+    {"id":"bib_riviste","nome":"RIVISTE","linea":0.73,"mm":57,"tratti":[{"pts":[[1.4,8.4],[6.6,8.4],[6.6,2.0],[1.4,2.0]],"chiusa":true},{"pts":[[7.8,7.0],[8.8,7.0],[8.8,0.6],[2.8,0.6],[2.8,1.2]],"chiusa":false},{"pts":[[2.8,6.6],[5.2,6.6]],"chiusa":false},{"pts":[[2.8,4.8],[5.2,4.8]],"chiusa":false}]},
+    {"id":"bib_libro_mese","nome":"LIBRO DEL MESE","linea":0.73,"mm":57,"tratti":[{"pts":[[2.4,8.8],[7.6,8.8],[7.6,1.0],[2.4,1.0]],"chiusa":true},{"pts":[[3.6,8.8],[3.6,1.0]],"chiusa":false},{"pts":[[5.4,6.6],[6.6,6.6]],"chiusa":false},{"pts":[[5.4,5.0],[6.6,5.0]],"chiusa":false}]},
+    {"id":"bib_info","nome":"INFO","linea":0.73,"mm":57,"tratti":[{"pts":[[5.9,8.3],[5.811,8.69],[5.561,9.004],[5.2,9.177],[4.8,9.177],[4.439,9.004],[4.189,8.69],[4.1,8.3],[4.189,7.91],[4.439,7.596],[4.8,7.423],[5.2,7.423],[5.561,7.596],[5.811,7.91]],"chiusa":true},{"pts":[[3.6,6.0],[5.2,6.0],[5.2,1.5]],"chiusa":false},{"pts":[[3.5,1.5],[6.8,1.5]],"chiusa":false}]},
+    {"id":"bib_persona","nome":"PERSONA","linea":0.73,"mm":57,"tratti":[{"pts":[[6.1,8.2],[6.034,8.576],[5.843,8.907],[5.55,9.153],[5.191,9.283],[4.809,9.283],[4.45,9.153],[4.157,8.907],[3.966,8.576],[3.9,8.2],[3.966,7.824],[4.157,7.493],[4.45,7.247],[4.809,7.117],[5.191,7.117],[5.55,7.247],[5.843,7.493],[6.034,7.824]],"chiusa":true},{"pts":[[5.0,6.4],[5.0,3.4]],"chiusa":false},{"pts":[[2.6,5.6],[7.4,5.6]],"chiusa":false},{"pts":[[3.3,0.8],[5.0,3.4],[6.7,0.8]],"chiusa":false}]}
+  ];
+})(typeof self !== 'undefined' ? self : globalThis);

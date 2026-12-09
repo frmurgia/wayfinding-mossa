@@ -22,8 +22,10 @@
      Solo i segni scelti dalla classe: js/scelti.js (root.SEGNI_SCELTI),
      polilinee su una griglia 10 × 10 con il loro spessore di linea. */
   const GLIFI = { nessuno: { nome: '— nessuno —', tratti: [] } };
-  const SCELTI = root.SEGNI_SCELTI || (typeof require === 'function' ? require('./scelti.js') : []);
+  // in questo esercizio solo i pezzi della biblioteca
+  const SCELTI = (root.SEGNI_SCELTI || (typeof require === 'function' ? require('./scelti.js') : [])).filter(s => /BIBLIOTECA|SILENZIO/.test(s.nome));
   for (const s of SCELTI) GLIFI[s.id] = { nome: s.nome, tratti: s.tratti, linea: s.linea, mm: s.mm, idSegno: 'scelto-' + s.id };
+  for (const s of (root.SEGNI_BIBLIOTECA || [])) GLIFI[s.id] = { nome: s.nome, tratti: s.tratti, linea: s.linea, mm: s.mm, idSegno: 'scelto-' + s.id };
   // il segno proposto quando si sceglie una forma: il primo dei scelti
   const GLIFO_INIZIALE = SCELTI.length ? SCELTI[0].id : 'nessuno';
   const idDelSegno = (idSegno) => Object.keys(GLIFI).find(k => GLIFI[k].idSegno === idSegno) || null;
