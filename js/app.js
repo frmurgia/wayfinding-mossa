@@ -11,7 +11,7 @@
   const S = {
     forma: 'tessera', par: Forme.parametriDefault('tessera'),
     trama: { tipo: 'nido', passo: 8, larghezza: 1.2, angolo: 0, bordo: 2.4 },
-    strati: 8, hStrato: 0.2, rilievo: { w: 2, h: 1.6 }, lineaAuto: 0, pittogramma: 'rilievo', cerniere: false,
+    strati: 8, hStrato: 0.2, rilievo: { w: 2, h: 1.6 }, lineaAuto: 0, pittogramma: 'incasso', cerniere: false,
     colore: 'bianco', coloreRilievo: 'nero',
     spec: null, pieghe: [], base: [0, 0],
     progresso: 1, fasi: true, play: false, dir: 1, attesaFine: 0, loop: false,
@@ -158,7 +158,7 @@
     const s = S.spec;
     S.geom = Trama.genera({
       area: s.area, fori: s.fori, pieni: s.pieni, cerniere: S.cerniere ? s.cerniere : [],
-      rilievi: s.rilievi, larghezzaRilievo: S.rilievo.w, altezzaRilievo: S.rilievo.h, pittogramma: S.pittogramma,
+      rilievi: s.rilievi, larghezzaRilievo: S.rilievo.w, altezzaRilievo: S.rilievo.h, pittogramma: 'incasso',      // il segno è sempre a incastro in una sede scavata
       trama: S.trama, spessore: spessore()
     });
   }
@@ -361,7 +361,9 @@
       $('infoStampa').innerHTML += `<br><b>Metodo 2 (riempimento dello slicer)</b>: trama “Pieno” qui, poi nello slicer 0 strati sopra/sotto, 2 perimetri, riempimento <b>${nomi[tr.tipo] || tr.tipo}</b>` +
         (tr.tipo === 'pallini' ? '' : ` al <b>${dens}%</b> (Cura: distanza linee <b>${passo} mm</b>), larghezza linea riempimento 0,6 mm.`);
     }
-    if (g.pittogramma) {
+    if (g.incasso) {
+      $('infoStampa').innerHTML += `<br>Pittogramma a incastro: sede profonda ${g.incasso.profondita.toFixed(1).replace('.', ',')} mm nella base, segno a parte (~${grammiP.toFixed(1)} g) con ${g.incasso.gioco.toFixed(2).replace('.', ',')} mm di gioco per lato.`;
+    } else if (g.pittogramma) {
       const p0 = g.perni[0];
       $('infoStampa').innerHTML += g.innestoGriglia
         ? `<br>Pittogramma a parte: ~${grammiP.toFixed(1)} g, ${g.perni.length} perni <b>quadrati ${p0 ? p0.d.toFixed(1).replace('.', ',') : '–'} mm</b> che entrano nelle celle della griglia: <b>la tessera è universale</b>, il segno si sposta di una cella alla volta e si ruota di 90°.`
@@ -923,7 +925,7 @@
     S.forma = forma; S.par = Object.assign(Forme.parametriDefault(forma), { glifo: id }); S.esempio = null; S.pieghe = []; S.sel = -1;
     const es = ESEMPI.find(e => e.id === forma);
     S.trama = clona(es.trama); S.strati = es.strati; S.colore = es.colore; S.coloreRilievo = es.coloreRilievo;
-    S.pittogramma = forma === 'scaffale' ? 'separato' : 'rilievo';     // il pezzo da scaffale ha il segno stampato a parte, a incastro
+    S.pittogramma = 'incasso';     // il segno è stampato a parte e sta in una sede scavata
     aggiornaPannello(); V2.adattata = false; ricalcolaSubito(3, true);
     return true;
   }

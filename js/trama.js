@@ -402,8 +402,13 @@
     const t = spec.spessore || 1.6;
     // pittogramma stampato a parte: perni sotto le linee, fori con anello pieno nella tessera
     const separato = spec.pittogramma === 'separato' && spec.rilievi && spec.rilievi.length;
+    // pittogramma a incastro: una sede scavata nella base (bassorilievo), il segno si stampa a parte e ci entra
+    const incasso = spec.pittogramma === 'incasso' && spec.rilievi && spec.rilievi.length;
+    const giocoSede = 0.15;                                   // gioco per lato tra segno e sede
+    const pSede = incasso ? Math.min(t - 0.6, Math.max(0.6, t / 2)) : 0;      // profondità della sede: metà spessore
     let perni = [];
     const wR = spec.larghezzaRilievo || 3;
+    if (incasso) spec = Object.assign({}, spec, { pieniPaths: tratti(spec.rilievi, wR + 2 * giocoSede + 2.4, true) });   // sotto e attorno alla sede la base è piena
     const rPerno = Math.max(0.9, Math.min(1.6, (wR - 1.2) / 2));
     // con la griglia quadrata la trama stessa è l'aggancio: perni quadrati nelle celle, tessera universale
     const gioco = spec.giocoPerni === undefined ? 0.2 : spec.giocoPerni;
@@ -452,12 +457,22 @@
     // elimina schegge minuscole (< 0.15 mm²)
     pezzi = pezzi.filter(p => Math.abs(areaSegnata(p)) > 0.15 * S * S || areaSegnata(p) < 0);
     const out = { pos: [], tag: [] };
-    estrudi(pezzi, 0, t, 0, out);
+    if (incasso) {
+      estrudi(pezzi, 0, t - pSede, 0, out);
+      const sopra = sottrai(pezzi, unione(tratti(spec.rilievi, wR + 2 * giocoSede, true)));
+      estrudi(CL.Clipper.CleanPolygons(sopra, 0.005 * S), t - pSede, t, 0, out);
+    } else estrudi(pezzi, 0, t, 0, out);
     const nTessera = out.tag.length;
     let pittogramma = null;
     const hR = spec.altezzaRilievo > 0 ? spec.altezzaRilievo : 0;
     if (rilieviPaths.length && hR) {
-      estrudi(unione(rilieviPaths), t, t + hR, 1, out);
+      estrudi(unione(rilieviPaths), incasso ? t - pSede : t, t + hR, 1, out);
+      if (incasso) {
+        // pezzo da stampare: capovolto, la faccia a vista sul piatto
+        const q = out.pos.slice(nTessera * 9), zTop = t + hR;
+        for (let i = 0; i < q.length; i += 3) { q[i + 1] = -q[i + 1]; q[i + 2] = zTop - q[i + 2]; }
+        pittogramma = new Float32Array(q);
+      }
       if (separato) {
         // perni: dal piano della tessera fin quasi al fondo (il retro resta piatto contro la lastra)
         const quad = (c, h) => [[c[0] - h, c[1] - h], [c[0] + h, c[1] - h], [c[0] + h, c[1] + h], [c[0] - h, c[1] + h]];
@@ -480,10 +495,11 @@
       spessore: t,
       contorno: fromPaths(P),
       // ciò che va sul piatto della stampante come pezzo principale
-      posStampa: separato ? new Float32Array(out.pos.slice(0, nTessera * 9)) : null,
+      posStampa: (separato || incasso) ? new Float32Array(out.pos.slice(0, nTessera * 9)) : null,
       pittogramma,
       perni: perni.map(c => ({ x: c[0], y: c[1], d: aGriglia ? latoQ : rPerno * 2, quadrato: !!aGriglia })),
-      innestoGriglia: !!aGriglia
+      innestoGriglia: !!aGriglia,
+      incasso: incasso ? { profondita: pSede, gioco: giocoSede } : null
     };
   }
 
