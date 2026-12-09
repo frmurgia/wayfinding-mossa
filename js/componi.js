@@ -55,6 +55,9 @@
   }
   const linea = (fg, w) => `fill="none" stroke="${fg}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 
+  // un segno cavo: sotto si vede la lastra; il bordo scuro è l'ombra del taglio e lo fa leggere meglio
+  const BORDO = '#16307f';
+  const cavo = (attr, fg, w, scala) => (fg === PLA ? `<path ${attr} ${linea(BORDO, w + 1.1 / scala)}/>` : '') + `<path ${attr} ${linea(fg, w)}/>`;
   function lati(m) {                                   // misure del modulo non ruotato
     if (m.t === 'pitt') return [75, 75];
     if (m.t === 'freccia') return [m.lato, m.lato];
@@ -70,15 +73,15 @@
     let s = `<rect width="${w}" height="${h}" fill="${bg}" stroke="${BLU}" stroke-width=".6"/>`;
     if (m.t === 'pitt') {
       const t = tracciato(m.ref);
-      s += `<path d="${t.d}" transform="translate(9 9) scale(5.7)" ${linea(fg, t.w)}/>`;
+      s += cavo(`d="${t.d}" transform="translate(9 9) scale(5.7)"`, fg, t.w, 5.7);
     } else if (m.t === 'freccia') {
-      s += `<path d="M-5 0H5M1.6 -3.4L5 0L1.6 3.4" transform="translate(${w / 2} ${h / 2}) scale(${w / 15})${m.ref === 'diagonale' ? ' rotate(-45)' : ''}" ${linea(fg, 1.1)}/>`;
+      s += cavo(`d="M-5 0H5M1.6 -3.4L5 0L1.6 3.4" transform="translate(${w / 2} ${h / 2}) scale(${w / 15})${m.ref === 'diagonale' ? ' rotate(-45)' : ''}"`, fg, 1.1, w / 15);
     } else if (m.t === 'base') {
       if (m.ref !== 'liscia') s += motivo(m, w, h);
     } else if (m.t === 'scritta') {
       const tx = (m.testo || '').toUpperCase(), n = Math.max(tx.length, 1);
       const f = Math.min(h * 0.5, (w - 10) / (n * 0.62));
-      s += `<text x="${w / 2}" y="${h / 2}" font-size="${f.toFixed(1)}" font-weight="700" fill="${fg}" text-anchor="middle" dominant-baseline="central">${esc(tx)}</text>`;
+      s += `<text x="${w / 2}" y="${h / 2}" font-size="${f.toFixed(1)}" font-weight="700" fill="${fg}"${fg === PLA ? ` stroke="${BORDO}" stroke-width=".7" paint-order="stroke" stroke-linejoin="round"` : ''} text-anchor="middle" dominant-baseline="central">${esc(tx)}</text>`;
     }
     return s;
   }
@@ -433,7 +436,7 @@
     const g = c.getContext('2d');
     let seme = 20261209;
     const caso = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296; };
-    g.fillStyle = '#dde5f1'; g.fillRect(0, 0, W, H);       // fondo bianco-azzurro, sopra le macchie blu
+    g.fillStyle = '#9fb4e2'; g.fillRect(0, 0, W, H);       // fondo bianco-azzurro, sopra le macchie blu
     const macchia = (x, y, rx, ry, a, col) => {
       for (const dx of [-W, 0, W]) for (const dy of [-H, 0, H]) { g.beginPath(); g.ellipse(x + dx, y + dy, rx, ry, a, 0, 6.2832); g.fillStyle = col; g.fill(); }
     };
@@ -443,10 +446,10 @@
       for (let i = 0; i < 420; i++) macchia(caso() * W, caso() * H, 25 + caso() * 90, 5 + caso() * 16, -0.25 + (caso() - 0.5) * 0.8, toni[i % 6]);
       return c.toDataURL('image/jpeg', 0.85);
     }
-    const blu = ['rgba(24,72,190,.85)', 'rgba(36,92,214,.8)', 'rgba(70,120,225,.7)', 'rgba(16,52,160,.8)'];
+    const blu = ['rgba(20,60,180,.9)', 'rgba(30,80,205,.88)', 'rgba(50,100,215,.8)', 'rgba(14,44,150,.9)'];
     for (let i = 0; i < 140; i++) macchia(caso() * W, caso() * H, 30 + caso() * 80, 8 + caso() * 20, -0.25 + (caso() - 0.5) * 0.5, 'rgba(120,155,225,.28)');
-    for (let i = 0; i < 620; i++) macchia(caso() * W, caso() * H, 6 + caso() * 22, 2.5 + caso() * 7, -0.25 + (caso() - 0.5) * 0.7, blu[i % 4]);
-    for (let i = 0; i < 260; i++) macchia(caso() * W, caso() * H, 4 + caso() * 16, 1.5 + caso() * 4, -0.25 + (caso() - 0.5) * 0.7, `rgba(240,245,252,${(0.5 + caso() * 0.4).toFixed(2)})`);
+    for (let i = 0; i < 1000; i++) macchia(caso() * W, caso() * H, 6 + caso() * 24, 2.5 + caso() * 7, -0.25 + (caso() - 0.5) * 0.7, blu[i % 4]);
+    for (let i = 0; i < 200; i++) macchia(caso() * W, caso() * H, 4 + caso() * 14, 1.5 + caso() * 4, -0.25 + (caso() - 0.5) * 0.7, `rgba(240,245,252,${(0.5 + caso() * 0.4).toFixed(2)})`);
     return c.toDataURL('image/jpeg', 0.85);
   }
 
