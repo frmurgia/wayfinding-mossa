@@ -40,7 +40,7 @@
     TUTTE = z;
     const v = z.filter(q => paginaDi(q.id) === PAG);       // si disegna solo la pagina aperta
     let y = 4;
-    for (const q of v) { y += 20; q.y0 = y; y += q.h + 8; }
+    for (const q of v) { y += 20; q.y0 = y; y += q.h + 8 + (q.pann ? 12 : 0); }
     v.alt = y + 4;
     return v;
   }
@@ -78,7 +78,7 @@
     let s = `<path d="M${SAGOMA.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}Z" fill="#eef0fb" stroke="${BLU}" stroke-width=".5"/>`;
     for (const [a, b, c, d, n] of STANZE) {
       s += `<rect x="${X(a)}" y="${Y(b)}" width="${(X(c) - X(a)).toFixed(1)}" height="${(Y(d) - Y(b)).toFixed(1)}" fill="#fff" stroke="${BLU}" stroke-width=".7"/>`;
-      if (n) s += `<text x="${X(a) + 2}" y="${Y(b) + 6}" font-size="${n.length > 9 ? 3.6 : 4.4}" font-weight="700" fill="${BLU}" opacity=".7">${n}</text>`;
+      if (n) s += `<text x="${X(a) + 2}" y="${Y(b) + 6}" font-size="${n.length > 9 ? 3.6 : 4.4}" font-weight="400" fill="${BLU}" opacity=".8">${n}</text>`;
     }
     for (const [x, y, n] of SCRITTE_PIANTA) s += `<text x="${X(x)}" y="${Y(y)}" font-size="3.6" fill="${BLU}" opacity=".6" text-anchor="middle">${n}</text>`;
     return s;
@@ -88,18 +88,28 @@
     S.pannelli.forEach((q, i) => {
       if (!q.pos) return;
       const dentro = S.moduli.filter(m => m.z === q.id).map(m => gModulo(m, m.x, m.y, q.id, '')).join('').split('class="mod ').join('class="');
-      g += `<g class="mini" data-p="${q.id}" transform="translate(${q.pos.x} ${z.y0 + q.pos.y})" style="cursor:grab"><rect x="-1.5" y="-1.5" width="${PW * KM + 3}" height="${q.h * KM + 3}" fill="${GIALLO}"/>` +
+      const mw = PW * KM, mh = q.h * KM;
+      g += `<g class="mini" data-p="${q.id}" transform="translate(${q.pos.x} ${z.y0 + q.pos.y}) rotate(${q.rot || 0} ${mw / 2} ${mh / 2})" style="cursor:grab">` +
+        (DOCENTE ? '' : `<g class="gira" data-p="${q.id}" style="cursor:crosshair"><line x1="${mw / 2}" y1="-1.5" x2="${mw / 2}" y2="-9" stroke="${BLU}" stroke-width=".8"/><circle cx="${mw / 2}" cy="-11" r="3.2" fill="#fff" stroke="${BLU}" stroke-width="1"/><circle cx="${mw / 2}" cy="-11" r="7" fill="#fff" fill-opacity="0"/></g>`) + `<rect x="-1.5" y="-1.5" width="${PW * KM + 3}" height="${q.h * KM + 3}" fill="${GIALLO}"/>` +
         `<g transform="scale(${KM})"><rect width="${PW}" height="${q.h}" fill="#fff" stroke="${BLU}" stroke-width="6"/>${dentro}</g>` +
         `<circle cx="-1.5" cy="-1.5" r="5" fill="${BLU}"/><text x="-1.5" y="1" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">${i + 1}</text></g>`;
     });
     const manca = S.pannelli.findIndex(q => !q.pos);
-    if (manca >= 0 && !DOCENTE) g += `<text x="${LW / 2}" y="${z.y0 + z.h - 8}" font-size="7" font-weight="700" fill="${BLU}" text-anchor="middle">Clic sulla pianta per piazzare il pannello ${manca + 1}. I pannelli già piazzati si trascinano.</text>`;
+    if (manca >= 0 && !DOCENTE) g += `<text x="${LW / 2}" y="${z.y0 + z.h - 8}" font-size="6.5" font-weight="400" fill="${BLU}" text-anchor="middle">Clic sulla pianta per piazzare il pannello ${manca + 1}. I pannelli già piazzati si trascinano; il pallino sopra li ruota.</text>`;
     return g;
   }
   function piazza(e) {                                  // sposta sulla pianta il pannello attivo, seguendo il puntatore
     const z = ZONE.find(q => q.id === 'mp'), q = S.pannelli.find(o => o.id === attivo); if (!z || !q || DOCENTE) return;
     const p = punto(e), w = PW * KM, h = q.h * KM;
     q.pos = { x: +Math.max(0, Math.min(p.x - w / 2, LW - w)).toFixed(1), y: +Math.max(0, Math.min(p.y - z.y0 - h / 2, z.h - h)).toFixed(1) };
+    disegna();
+  }
+  function gira(e) {                                    // ruota liberamente il pannello attivo attorno al suo centro
+    const z = ZONE.find(q => q.id === 'mp'), q = S.pannelli.find(o => o.id === attivo); if (!z || !q || !q.pos || DOCENTE) return;
+    const p = punto(e), cx = q.pos.x + PW * KM / 2, cy = z.y0 + q.pos.y + q.h * KM / 2;
+    let a = Math.round(Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI + 90);
+    for (const k of [0, 90, 180, 270, 360]) if (Math.abs(((a % 360) + 360) % 360 - k) <= 3) a = k;      // vicino agli angoli retti si aggancia
+    q.rot = ((a % 360) + 360) % 360;
     disegna();
   }
   function lati(m) {                                   // misure del modulo non ruotato
@@ -192,16 +202,17 @@
     let s = '';
     for (const z of ZONE) {
       const ty = z.y0 - 6;
-      s += `<text x="0" y="${ty}" font-size="8" font-weight="700" fill="${BLU}">${esc(z.nome)}</text>`;
+      const [capo, ...coda] = z.nome.split(' · ');
+      s += `<text x="0" y="${ty}" font-size="8.5" font-weight="700" fill="${BLU}">${esc(capo)}${coda.length ? `<tspan font-size="6.5" font-weight="400" opacity=".75">  ${esc(coda.join(' · '))}</tspan>` : ''}</text>`;
       if (z.pann && !DOCENTE) {                  // sotto il pannello, ai due lati: la scelta dell'altezza
-        const by = z.y0 + z.h + 10, voce = (h, x, anc) => `<text class="alt" data-z="${z.id}" data-h="${h}" x="${x}" y="${by}" font-size="8" font-weight="700" text-anchor="${anc}" fill="${h === z.h ? GIALLO : BLU}"${h === z.h ? ` stroke="${BLU}" stroke-width="0.25" paint-order="stroke"` : ''}>${h === z.h ? '● ' : '○ '}ALTO ${h}</text>`;
-        for (const [x, anc] of [[0, 'start'], [LW, 'end']]) s += `<g>${anc === 'start' ? voce(75, 0, anc) + voce(150, 62, anc) + voce(300, 130, anc) : voce(75, LW - 136, anc) + voce(150, LW - 68, anc) + voce(300, LW, anc)}</g>`;
+        const by = z.y0 + z.h + 9, voce = (h) => `<tspan class="alt" data-z="${z.id}" data-h="${h}" font-weight="${h === z.h ? 700 : 400}"${h === z.h ? '' : ' opacity=".7"'}>${h === z.h ? '●' : '○'} ${h}</tspan>`;
+        for (const [x, anc] of [[0, 'start'], [LW, 'end']]) s += `<text x="${x}" y="${by}" font-size="6.5" fill="${BLU}" text-anchor="${anc}" xml:space="preserve"><tspan opacity=".7">Altezza   </tspan>${voce(75)}   ${voce(150)}   ${voce(300)}</text>`;
       }
       if (z.id !== 'sc' && z.id !== 'mp') {
         const cosa = z.pann ? 'LUOGO' : 'SEZIONE', conTogli = z.col === 'bianco' || (z.pann > 1 && !DOCENTE);
         const sx = conTogli ? 562 : LW;
-        s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end">${cosa}: <tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
-        if (conTogli) s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="8" font-weight="700" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
+        s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end"><tspan font-size="6.5" opacity=".75">${cosa}  </tspan><tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
+        if (conTogli) s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="6.5" font-weight="400" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
       }
       const fondo = z.col === 'blu' ? PLA : z.col === 'bianco' ? 'url(#perla)' : z.col === 'libero' || z.col === 'pianta' ? '#ffffff' : '#eef0fb';
       s += `<rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="${fondo}" stroke="${BLU}" stroke-width=".8"${z.col === 'scaffali' || z.col === 'libero' ? ' stroke-dasharray="4 3"' : ''}/>`;
@@ -226,7 +237,7 @@
 
   const CONSEGNE = {
     lastre: '<b>PARTE 1 · LE LASTRE DELLA BIBLIOTECA.</b> Le lastre blu/bianco vanno appese in alto, per le macro sezioni: qui vanno bene anche le frecce. Le lastre bianche si aggiungono solo se servono. Clic su «SEZIONE» per scrivere dove va la lastra.',
-    scuola: '<b>PARTE 3 · I PANNELLI PER LA SCUOLA.</b> Componete un pannello per un luogo della scuola, come avete fatto con le lastre. Clic su «LUOGO» per scrivere dove va. Con «+ Pannello» ne aggiungete altri, fino a sei. Poi, nella pianta in fondo, fate clic nel punto dove va appeso ogni pannello: si piazzano uno alla volta, in ordine, e si possono trascinare.'
+    scuola: '<b>PARTE 3 · I PANNELLI PER LA SCUOLA.</b> Componete un pannello per un luogo della scuola, come avete fatto con le lastre. Clic su «LUOGO» per scrivere dove va. Con «+ Pannello» ne aggiungete altri, fino a sei. Poi, nella pianta in fondo, fate clic nel punto dove va appeso ogni pannello: si piazzano uno alla volta, in ordine. Sulla pianta ogni pannello si trascina, e con il pallino sopra si ruota.'
   };
   function pagina() {
     document.querySelectorAll('#pagine a').forEach(a => a.classList.toggle('att', a.dataset.p === PAG));
@@ -317,6 +328,13 @@
     }
     if (e.target.closest('.pianta')) {
       if (DOCENTE) return;
+      const gi = e.target.closest('.gira');
+      if (gi) {
+        attivo = gi.dataset.p; e.preventDefault();
+        const su = () => { window.removeEventListener('pointermove', gira); window.removeEventListener('pointerup', su); salva(); };
+        window.addEventListener('pointermove', gira); window.addEventListener('pointerup', su);
+        return;
+      }
       const mn = e.target.closest('.mini'), libero_ = S.pannelli.find(q => !q.pos);
       attivo = mn ? mn.dataset.p : libero_ ? libero_.id : null;
       if (!attivo) return dici('Tutti i pannelli sono già sulla pianta: trascinali per spostarli.');
@@ -440,7 +458,7 @@
     const alto = (h) => [75, 150, 300].includes(+h) ? +h : 300;
     const posto = (q, h) => q && isFinite(q.x) && isFinite(q.y) ? { x: Math.max(0, Math.min(+q.x, LW - PW * KM)), y: Math.max(0, Math.min(+q.y, 262 - h * KM)) } : null;
     if (Array.isArray(o.pannelli) && o.pannelli.length) {
-      n.pannelli = o.pannelli.filter(q => q && eP(String(q.id))).slice(0, 6).map(q => ({ id: String(q.id), h: alto(q.h), pos: posto(q.pos, alto(q.h)) }));
+      n.pannelli = o.pannelli.filter(q => q && eP(String(q.id))).slice(0, 6).map(q => ({ id: String(q.id), h: alto(q.h), pos: posto(q.pos, alto(q.h)), rot: ((+q.rot || 0) % 360 + 360) % 360 }));
       if (!n.pannelli.find(q => q.id === 'sw')) n.pannelli.unshift({ id: 'sw', h: 300, pos: null });
     } else n.pannelli = [{ id: 'sw', h: alto(o.altezza), pos: posto(o.pannello, alto(o.altezza)) }];   // i file di prima: un pannello solo
     const prima = S; S = n; ZONE = zone();

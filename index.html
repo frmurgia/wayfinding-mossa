@@ -22,22 +22,25 @@
     #selMotivo { width: 100%; margin-bottom: 6px; padding: 5px; border: 1.5px solid var(--blu); background: #fff; }
     #tavolo { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 16px 40px; }
     .barra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
-    .barra button, .barra label.bottone, .barra input[type=text] { background: #fff; border: 1.5px solid var(--blu); color: var(--blu); padding: 6px 9px; font-weight: 700; text-transform: uppercase; }
+    .barra button, .barra label.bottone, .barra input[type=text] { background: #fff; border: 1.5px solid var(--blu); color: var(--blu); padding: 6px 9px; font-weight: 400; text-transform: uppercase; }
+    .barra button#bConsegna { font-weight: 700; }
     .barra button, .barra label.bottone { cursor: pointer; }
     .barra button:hover, .barra label.bottone:hover { background: var(--fondo); }
     .barra button:disabled { opacity: .35; cursor: default; }
     .barra button.pieno { background: var(--blu); color: #fff; }
     .barra input[type=text] { text-transform: none; font-weight: 400; min-width: 260px; flex: 1; }
     #testo { max-width: 200px; min-width: 0 !important; flex: none !important; }
-    #motCtl { display: flex; gap: 8px; align-items: center; font-weight: 700; text-transform: uppercase; }
+    #motCtl { display: flex; gap: 8px; align-items: center; font-weight: 400; text-transform: uppercase; }
     #motCtl select, #motCtl input { width: 76px; padding: 5px; border: 1.5px solid var(--blu); background: #fff; font-weight: 400; }
     #motCtl select { width: 100px; }
-    #msg { color: var(--rosso); font-weight: 700; }
+    #msg { color: var(--rosso); font-weight: 400; }
     #consegna { margin: 0 0 10px; line-height: 1.5; max-width: 900px; }
     #svg { display: block; width: 100%; max-width: 1250px; background: #fff; border: 1.5px solid var(--blu); user-select: none; -webkit-user-select: none; }
     #svg .mod { cursor: grab; touch-action: none; }
     #svg .via { opacity: .25; }
     #svg .sez, #svg .togli, #svg .alt { cursor: pointer; }
+    #moduli .scelta, #moduli p, .consegna, #elenco td, #elenco th { font-weight: 400; }
+    #elenco td:first-child { font-weight: 400 !important; }
     @font-face { font-family: 'Lexend'; src: url('vendor/font/Lexend-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
     #svg text { font-family: Menlo, Consolas, monospace; }
     #svg text.scr, svg text.scr { font-family: 'Lexend', Arial, sans-serif; }
@@ -173,6 +176,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="js/scelti.js?v=20261209i"></script>
   <script src="js/biblioteca.js?v=20261210q"></script>
-  <script src="js/componi.js?v=20261210t"></script>
+  <script src="js/componi.js?v=20261210u"></script>
 </body>
 </html>
