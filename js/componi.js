@@ -206,7 +206,7 @@
   function pagina() {
     document.querySelectorAll('#pagine a').forEach(a => a.classList.toggle('att', a.dataset.p === PAG));
     document.querySelectorAll('[data-pag]').forEach(e => e.classList.toggle('nascosto', !e.dataset.pag.split(' ').includes(PAG)));
-    if (!DOCENTE) $('consegna').innerHTML = CONSEGNE[PAG] + ' La consegna al docente manda le parti 1 e 3 insieme; la parte 2 è il pezzo da scaffale in 3D.';
+    if (!DOCENTE) $('consegna').innerHTML = CONSEGNE[PAG] + ' Il pulsante «Consegna al docente» invia le lastre (parte 1) e la pianta (parte 3). Il pezzo da scaffale (parte 2) si fa nella sua pagina e non si invia da qui.';
   }
 
   /* ------------------------------------------------------------ regole */
