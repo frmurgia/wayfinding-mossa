@@ -69,7 +69,7 @@
     return m.rot % 2 ? [h, w] : [w, h];
   }
   function contenuto(m) {
-    const [w, h] = lati(m), fg = m.inv ? BIANCO : PLA, bg = m.inv ? PLA : BIANCO;
+    const [w, h] = lati(m), fg = m.inv ? BIANCO : BLU, bg = m.inv ? PLA : BIANCO;      // i segni restano blu pieno: si leggono meglio
     let s = `<rect width="${w}" height="${h}" fill="${bg}" stroke="${BLU}" stroke-width=".6"/>`;
     if (m.t === 'pitt') {
       const t = tracciato(m.ref);
@@ -333,7 +333,7 @@
   /* ---------------------------------------------------------- elenco pezzi */
   const sigla = (nome) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   function voce(m) {
-    const col = m.inv ? 'base in plastica riciclata, segno bianco' : 'base bianca, segno in plastica riciclata';
+    const col = m.inv ? 'base in plastica riciclata, segno bianco' : 'base bianca, segno blu';
     if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · stampa 3D: base bianca con l’incastro + segno blu`, `<a href="piega.html#scaffale=${m.ref}">apri in 3D e scarica l’STL</a>`];
     if (m.t === 'pitt') { const f = sigla(tracciato(m.ref).nome); return [`Pittogramma 75 × 75 · ${tracciato(m.ref).nome} · ${col}`, /^bib_/.test(m.ref) ? 'da preparare' : `${f}_base-sede.stl + ${f}_segno.stl`]; }
     if (m.t === 'freccia') return [`Freccia ${m.ref} · base ${m.lato} × ${m.lato} · ${col}`, `base-${m.lato}x${m.lato}-sede-freccia-${m.ref}.stl + freccia-${m.lato === 75 ? 50 : 100}mm.stl`];
