@@ -34,7 +34,7 @@
       { id: 'b3', nome: 'LASTRA 3 · blu/bianco 75 × 600', h: 75, col: 'blu' }
     ];
     S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco madreperla ${b.h} × 600`, h: b.h, col: 'bianco' }));
-    z.push({ id: 'sw', nome: 'ALTRO WAYFINDING DELLA SCUOLA · composizione libera', h: 300, col: 'libero' });
+    z.push({ id: 'sw', nome: 'LA SCUOLA · pianta del piano della biblioteca', h: 262, col: 'libero' });
     TUTTE = z;
     const v = z.filter(q => paginaDi(q.id) === PAG);       // si disegna solo la pagina aperta
     let y = 4;
@@ -58,6 +58,29 @@
   // un segno cavo: sotto si vede la lastra; il bordo scuro è l'ombra del taglio e lo fa leggere meglio
   const BORDO = '#16307f';
   const cavo = (attr, fg, w, scala) => (fg === PLA ? `<path ${attr} ${linea(BORDO, w + 1.1 / scala)}/>` : '') + `<path ${attr} ${linea(fg, w)}/>`;
+  /* la pianta del piano (ridisegnata dalla planimetria esposta a scuola): stanze in punti della foto, poi in scala */
+  const KM = 0.3, PM = 2.5;                             // scala dei moduli sulla pianta, passo di aggancio
+  const STANZE = [
+    [137, 208, 297, 345, 'BIBLIOTECA'], [297, 208, 405, 345, 'AULA 63'], [410, 222, 508, 328, 'WC'],
+    [508, 288, 626, 375, 'AULA 10'], [626, 288, 742, 375, 'AULA 12'], [742, 288, 860, 375, 'AULA 14'],
+    [860, 288, 980, 375, 'AULA CAD 16'], [980, 288, 1103, 375, 'AULA CAD 17'], [1103, 218, 1245, 330, 'WC'],
+    [137, 375, 410, 460, ''], [478, 424, 585, 485, 'SCALA 3'],
+    [742, 428, 865, 515, 'AULA 13'], [865, 428, 988, 515, 'AULA 15'], [990, 428, 1035, 530, 'SCALA 4'], [1065, 428, 1100, 500, 'SCALA 5'],
+    [1135, 428, 1243, 510, 'ARCHIVIO 65A'], [1068, 510, 1135, 595, 'UFFICIO 64'], [1135, 510, 1243, 595, 'ARCHIVIO 65B'],
+    [508, 508, 626, 598, 'AULA 09'], [626, 508, 742, 598, 'AULA 11'], [165, 508, 508, 648, 'AUDITORIUM']
+  ];
+  const SCRITTE_PIANTA = [[300, 478, 'ANDITO'], [664, 450, 'ANDRONE'], [900, 402, 'ANDITO']];
+  const SAGOMA = [[137, 208], [405, 208], [405, 222], [508, 222], [508, 288], [1103, 288], [1103, 218], [1245, 218], [1245, 595], [1068, 595], [1068, 530], [988, 530], [988, 515], [742, 515], [742, 598], [508, 598], [508, 648], [165, 648], [165, 490], [137, 490]];
+  function pianta(y0) {
+    const X = (x) => +((x - 135) * 0.535 + 2).toFixed(1), Y = (y) => +((y - 205) * 0.535 + y0 + 10).toFixed(1);
+    let s = `<path d="M${SAGOMA.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}Z" fill="#eef0fb" stroke="${BLU}" stroke-width=".5"/>`;
+    for (const [a, b, c, d, n] of STANZE) {
+      s += `<rect x="${X(a)}" y="${Y(b)}" width="${(X(c) - X(a)).toFixed(1)}" height="${(Y(d) - Y(b)).toFixed(1)}" fill="#fff" stroke="${BLU}" stroke-width=".7"/>`;
+      if (n) s += `<text x="${X(a) + 2}" y="${Y(b) + 6}" font-size="${n.length > 9 ? 3.6 : 4.4}" font-weight="700" fill="${BLU}" opacity=".7">${n}</text>`;
+    }
+    for (const [x, y, n] of SCRITTE_PIANTA) s += `<text x="${X(x)}" y="${Y(y)}" font-size="3.6" fill="${BLU}" opacity=".6" text-anchor="middle">${n}</text>`;
+    return s;
+  }
   function lati(m) {                                   // misure del modulo non ruotato
     if (m.t === 'pitt') return [75, 75];
     if (m.t === 'freccia') return [m.lato, m.lato];
@@ -65,8 +88,8 @@
   }
   function dim(m, zid) {                               // ingombro sul tavolo
     if (zid === 'sc') return [75, SCAFF];
-    const [w, h] = lati(m);
-    return m.rot % 2 ? [h, w] : [w, h];
+    const [w, h] = lati(m), k = zid === 'sw' ? KM : 1;      // sulla pianta i moduli sono segnaposto piccoli
+    return m.rot % 2 ? [h * k, w * k] : [w * k, h * k];
   }
   function contenuto(m) {
     const [w, h] = lati(m), fg = m.inv ? BIANCO : BLU, bg = m.inv ? PLA : BIANCO;      // i segni restano blu pieno: si leggono meglio
@@ -138,7 +161,7 @@
     const [W, H] = dim(m, zid);
     let dentro;
     if (zid === 'sc') dentro = scaffale(m);
-    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90}) translate(${-w / 2} ${-h / 2})">${zid === 'sw' ? contenuto(m).split(PLA).join(BLU) : contenuto(m)}</g>`; }
+    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90})${zid === 'sw' ? ` scale(${KM})` : ''} translate(${-w / 2} ${-h / 2})">${zid === 'sw' ? contenuto(m).split(PLA).join(BLU) : contenuto(m)}</g>`; }
     return `<g class="mod ${classe || ''}" data-id="${m.id || ''}" transform="translate(${x} ${y})">${dentro}${sopra ? sopra(W, H) : ''}</g>`;
   }
   const cornice = (col) => (W, H) => `<rect x="-1" y="-1" width="${W + 2}" height="${H + 2}" fill="none" stroke="${col}" stroke-width="2.4"/>`;
@@ -149,7 +172,7 @@
     for (const z of ZONE) {
       const ty = z.y0 - 6;
       s += `<text x="0" y="${ty}" font-size="8" font-weight="700" fill="${BLU}">${esc(z.nome)}</text>`;
-      if (z.id !== 'sc') {
+      if (z.id !== 'sc' && z.id !== 'sw') {
         const cosa = z.id === 'sw' ? 'LUOGO' : 'SEZIONE';
         const sx = z.col === 'bianco' ? 562 : LW;
         s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end">${cosa}: <tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
@@ -157,6 +180,7 @@
       }
       const fondo = z.col === 'blu' ? PLA : z.col === 'bianco' ? 'url(#perla)' : z.col === 'libero' ? '#ffffff' : '#eef0fb';
       s += `<rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="${fondo}" stroke="${BLU}" stroke-width=".8"${z.col === 'scaffali' || z.col === 'libero' ? ' stroke-dasharray="4 3"' : ''}/>`;
+      if (z.id === 'sw') { s += pianta(z.y0); continue; }
       const g = z.col === 'blu' ? 'rgba(255,255,255,.28)' : 'rgba(47,73,209,.25)';
       const py = z.id === 'sc' ? SCAFF : 75;
       for (let x = 75; x < LW; x += 75) s += `<line x1="${x}" y1="${z.y0}" x2="${x}" y2="${z.y0 + z.h}" stroke="${g}" stroke-width=".4"/>`;
@@ -177,7 +201,7 @@
 
   const CONSEGNE = {
     lastre: '<b>PARTE 1 · LE LASTRE DELLA BIBLIOTECA.</b> Le lastre blu/bianco vanno appese in alto, per le macro sezioni: qui vanno bene anche le frecce. Le lastre bianche si aggiungono solo se servono. Clic su «SEZIONE» per scrivere dove va la lastra.',
-    scuola: '<b>PARTE 3 · ALTRO WAYFINDING DELLA SCUOLA.</b> Componete un cartello per un altro luogo della scuola, con i pittogrammi scelti dalla classe. Clic su «LUOGO» per scrivere dove va.'
+    scuola: '<b>PARTE 3 · IL WAYFINDING DELLA SCUOLA.</b> Trascinate ogni pittogramma sulla pianta, nel punto dove andrebbe il cartello. Usate le frecce per indicare la direzione nei corridoi. Per ora c’è un solo piano, quello della biblioteca.'
   };
   function pagina() {
     document.querySelectorAll('#pagine a').forEach(a => a.classList.toggle('att', a.dataset.p === PAG));
@@ -203,8 +227,8 @@
     const z = ZONE.find(q => p.x >= -6 && p.x <= LW + 6 && p.y >= q.y0 - 2 && p.y <= q.y0 + q.h + 2);
     if (!z) { const [W, H] = dim(m, m.z === 'sc' ? 'sc' : ''); return { z: null, ax: p.x - fx * W, ay: p.y - fy * H }; }
     const [W, H] = dim(m, z.id);
-    const x = scatto(p.x - fx * W, passoDi(W), Math.max(0, LW - W));
-    const y = scatto(p.y - z.y0 - fy * H, z.id === 'sc' ? SCAFF : passoDi(H), Math.max(0, z.h - H));
+    const x = scatto(p.x - fx * W, z.id === 'sw' ? PM : passoDi(W), Math.max(0, LW - W));
+    const y = scatto(p.y - z.y0 - fy * H, z.id === 'sc' ? SCAFF : z.id === 'sw' ? PM : passoDi(H), Math.max(0, z.h - H));
     return { z, x, y, ax: x, ay: z.y0 + y, errore: libero(m, z, x, y) };
   }
 
@@ -304,8 +328,8 @@
   function elimina() { const m = scelto(); if (!m) return; S.moduli = S.moduli.filter(o => o !== m); sel = null; salva(); disegna(); }
   function duplica() {
     const m = scelto(); if (!m) return;
-    const z = zona(m.z), c = Object.assign({}, m), [W, H] = dim(m, m.z), py = m.z === 'sc' ? SCAFF : passoDi(H);
-    for (let y = 0; y + H <= z.h + 0.01; y += py) for (let x = 0; x + W <= LW + 0.01; x += passoDi(W)) {
+    const z = zona(m.z), c = Object.assign({}, m), [W, H] = dim(m, m.z), py = m.z === 'sc' ? SCAFF : m.z === 'sw' ? H : passoDi(H);
+    for (let y = 0; y + H <= z.h + 0.01; y += py) for (let x = 0; x + W <= LW + 0.01; x += m.z === 'sw' ? W : passoDi(W)) {
       if (!libero(c, z, x, y)) { c.id = 'm' + (S.n++); c.x = x; c.y = y; S.moduli.push(c); sel = c.id; salva(); disegna(); return; }
     }
     dici('In questa lastra non c’è più posto.');
@@ -344,7 +368,7 @@
   function elenco() {
     const sez = TUTTE.map(z => {
       const n = S.moduli.filter(m => m.z === z.id).length;
-      return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(S.sezioni[z.id] || '—')}</td></tr>`;
+      return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(z.id === 'sw' ? 'pianta' : S.sezioni[z.id] || '—')}</td></tr>`;
     }).join('');
     $('elenco').innerHTML =
       `<h2>LE PARTI DELLA PROPOSTA</h2><table><tr><th>Moduli</th><th>Parte</th><th>Sezione o luogo</th></tr>${sez}</table>`;
