@@ -1,0 +1,458 @@
+/* ============================================================
+   COMPONI — la proposta del gruppo: lastre da 600 mm, moduli da 75 mm
+   da trascinare, ruotare e contare. Tutto resta nel browser (e nel file salvato).
+   ============================================================ */
+(function () {
+  'use strict';
+  const SEGNI = window.SEGNI_SCELTI || [];
+  const P = 37.5, LW = 600, SCAFF = 115;            // passo della griglia, lunghezza lastra, pezzo da scaffale (75 + aletta 40)
+  const BLU = '#2f49d1', BIANCO = '#ffffff', GIALLO = '#f2b600';
+  const MOTIVI = ['liscia', 'righe', 'rombi', 'puntini', 'onde'];
+  const FORMATI = [[37.5, 37.5], [75, 37.5], [75, 75], [150, 75], [225, 75], [150, 150]];
+  const CHIAVE = 'biblioteca-proposta-v1';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const num = (v) => String(v).replace('.', ',');
+  const svg = $('svg');
+
+  const vuoto = () => ({ classe: '', gruppo: '', studenti: '', rid: '', bianche: [], sezioni: {}, moduli: [], n: 1 });
+  const DOCENTE = location.hash === '#docente';
+  let S = vuoto(), sel = null, drag = null, ZONE = [];
+
+  /* ---------------------------------------------------------------- zone */
+  function zone() {
+    const z = [
+      { id: 'b1', nome: 'LASTRA 1 · blu/bianco 150 × 600', h: 150, col: 'blu' },
+      { id: 'b2', nome: 'LASTRA 2 · blu/bianco 150 × 600', h: 150, col: 'blu' },
+      { id: 'b3', nome: 'LASTRA 3 · blu/bianco 75 × 600', h: 75, col: 'blu' }
+    ];
+    S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco ${b.h} × 600`, h: b.h, col: 'bianco' }));
+    z.push({ id: 'sc', nome: 'NEGLI SCAFFALI · pezzi pieni: pittogramma + piega a 90° + aletta', h: SCAFF * 2, col: 'scaffali' });
+    let y = 4;
+    for (const q of z) { y += 20; q.y0 = y; y += q.h + 8; }
+    z.alt = y + 4;
+    return z;
+  }
+  const zona = (id) => ZONE.find(z => z.id === id);
+
+  /* -------------------------------------------------------------- disegno */
+  const tracciati = {};
+  function tracciato(id) {
+    if (tracciati[id]) return tracciati[id];
+    const g = SEGNI.find(s => s.id === id);
+    if (!g) return (tracciati[id] = { d: '', w: 0.4, nome: '?' });
+    const d = g.tratti.map(t => 'M' + t.pts.map(p => (+p[0].toFixed(3)) + ' ' + (+(10 - p[1]).toFixed(3))).join('L') + (t.chiusa ? 'Z' : '')).join('');
+    return (tracciati[id] = { d, w: g.linea, nome: g.nome });
+  }
+  const linea = (fg, w) => `fill="none" stroke="${fg}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+
+  function lati(m) {                                   // misure del modulo non ruotato
+    if (m.t === 'pitt') return [75, 75];
+    if (m.t === 'freccia') return [m.lato, m.lato];
+    return [m.w, m.h];
+  }
+  function dim(m, zid) {                               // ingombro sul tavolo
+    if (zid === 'sc') return [75, SCAFF];
+    const [w, h] = lati(m);
+    return m.rot % 2 ? [h, w] : [w, h];
+  }
+  function contenuto(m) {
+    const [w, h] = lati(m), fg = m.inv ? BIANCO : BLU, bg = m.inv ? BLU : BIANCO;
+    let s = `<rect width="${w}" height="${h}" fill="${bg}" stroke="${BLU}" stroke-width=".6"/>`;
+    if (m.t === 'pitt') {
+      const t = tracciato(m.ref);
+      s += `<path d="${t.d}" transform="translate(9 9) scale(5.7)" ${linea(fg, t.w)}/>`;
+    } else if (m.t === 'freccia') {
+      s += `<path d="M-5 0H5M1.6 -3.4L5 0L1.6 3.4" transform="translate(${w / 2} ${h / 2}) scale(${w / 15})${m.ref === 'diagonale' ? ' rotate(-45)' : ''}" ${linea(fg, 1.1)}/>`;
+    } else if (m.t === 'base') {
+      if (m.ref !== 'liscia') s += `<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" fill="url(#mot-${m.ref}-${m.inv ? 1 : 0})"/>`;
+    } else if (m.t === 'scritta') {
+      const tx = (m.testo || '').toUpperCase(), n = Math.max(tx.length, 1);
+      const f = Math.min(h * 0.5, (w - 10) / (n * 0.62));
+      s += `<text x="${w / 2}" y="${h / 2}" font-size="${f.toFixed(1)}" font-weight="700" fill="${fg}" text-anchor="middle" dominant-baseline="central">${esc(tx)}</text>`;
+    }
+    return s;
+  }
+  function scaffale(m) {                               // pittogramma in piedi, sotto la piega e l'aletta che va sul ripiano
+    const fg = m.inv ? BIANCO : BLU, bg = m.inv ? BLU : BIANCO, t = tracciato(m.ref);
+    return `<rect width="75" height="${SCAFF}" fill="${bg}" stroke="${BLU}" stroke-width=".6"/>` +
+      `<path d="${t.d}" transform="translate(9 9) scale(5.7)" ${linea(fg, t.w)}/>` +
+      `<path d="M0 76H75M0 82H75" stroke="${fg}" stroke-width=".5" stroke-dasharray="3 2" fill="none"/>` +
+      `<text x="37.5" y="96" font-size="5.5" font-weight="700" fill="${fg}" text-anchor="middle">PIEGA 90°</text>` +
+      `<text x="37.5" y="105" font-size="4.5" fill="${fg}" text-anchor="middle">aletta sul ripiano</text>`;
+  }
+  function gModulo(m, x, y, zid, classe, sopra) {
+    const [W, H] = dim(m, zid);
+    let dentro;
+    if (zid === 'sc') dentro = scaffale(m);
+    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90}) translate(${-w / 2} ${-h / 2})">${contenuto(m)}</g>`; }
+    return `<g class="mod ${classe || ''}" data-id="${m.id || ''}" transform="translate(${x} ${y})">${dentro}${sopra ? sopra(W, H) : ''}</g>`;
+  }
+  const cornice = (col) => (W, H) => `<rect x="-1" y="-1" width="${W + 2}" height="${H + 2}" fill="none" stroke="${col}" stroke-width="2.4"/>`;
+
+  function disegna() {
+    ZONE = zone();
+    let s = '';
+    for (const z of ZONE) {
+      const ty = z.y0 - 6;
+      s += `<text x="0" y="${ty}" font-size="8" font-weight="700" fill="${BLU}">${esc(z.nome)}</text>`;
+      if (z.id !== 'sc') {
+        const sx = z.col === 'bianco' ? 562 : LW;
+        s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end">SEZIONE: <tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
+        if (z.col === 'bianco') s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="8" font-weight="700" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
+      }
+      const fondo = z.col === 'blu' ? BLU : z.col === 'bianco' ? BIANCO : '#eef0fb';
+      s += `<rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="${fondo}" stroke="${BLU}" stroke-width=".8"${z.col === 'scaffali' ? ' stroke-dasharray="4 3"' : ''}/>`;
+      const g = z.col === 'blu' ? 'rgba(255,255,255,.28)' : 'rgba(47,73,209,.25)';
+      const py = z.id === 'sc' ? SCAFF : 75;
+      for (let x = 75; x < LW; x += 75) s += `<line x1="${x}" y1="${z.y0}" x2="${x}" y2="${z.y0 + z.h}" stroke="${g}" stroke-width=".4"/>`;
+      for (let y = py; y < z.h; y += py) s += `<line x1="0" y1="${z.y0 + y}" x2="${LW}" y2="${z.y0 + y}" stroke="${g}" stroke-width=".4"/>`;
+    }
+    for (const m of S.moduli) {
+      const z = zona(m.z); if (!z) continue;
+      const via = drag && drag.m === m ? 'via' : '';
+      s += gModulo(m, m.x, z.y0 + m.y, m.z, via, m.id === sel && !drag ? cornice(GIALLO) : null);
+    }
+    s += '<g id="fantasma" pointer-events="none"></g>';
+    svg.setAttribute('viewBox', `-8 0 ${LW + 16} ${ZONE.alt}`);
+    svg.innerHTML = s;
+    aggiornaBarra();
+    elenco();
+  }
+
+  /* ------------------------------------------------------------ regole */
+  function libero(m, z, x, y) {
+    if (z.id === 'sc' && m.t !== 'pitt') return 'Negli scaffali vanno solo i pittogrammi.';
+    const [W, H] = dim(m, z.id);
+    if (x < -0.01 || y < -0.01 || x + W > LW + 0.01 || y + H > z.h + 0.01) return 'Qui il modulo non entra.';
+    for (const o of S.moduli) {
+      if (o === m || o.z !== z.id) continue;
+      const [w, h] = dim(o, o.z);
+      if (x < o.x + w - 0.01 && o.x < x + W - 0.01 && y < o.y + h - 0.01 && o.y < y + H - 0.01) return 'Lì c’è già un altro modulo.';
+    }
+    return '';
+  }
+  const scatto = (v, p, max) => Math.max(0, Math.min(Math.round(v / p) * p, max));
+  function posa(m, p, fx, fy) {                         // dove cadrebbe il modulo con il puntatore in p
+    const z = ZONE.find(q => p.x >= -6 && p.x <= LW + 6 && p.y >= q.y0 - 2 && p.y <= q.y0 + q.h + 2);
+    if (!z) { const [W, H] = dim(m, m.z === 'sc' ? 'sc' : ''); return { z: null, ax: p.x - fx * W, ay: p.y - fy * H }; }
+    const [W, H] = dim(m, z.id);
+    const x = scatto(p.x - fx * W, P, Math.max(0, LW - W));
+    const y = scatto(p.y - z.y0 - fy * H, z.id === 'sc' ? SCAFF : P, Math.max(0, z.h - H));
+    return { z, x, y, ax: x, ay: z.y0 + y, errore: libero(m, z, x, y) };
+  }
+
+  /* -------------------------------------------------------- trascinamento */
+  function punto(e) {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function inizia(e, m, nuovo, fx, fy) {
+    e.preventDefault();
+    drag = { m, nuovo, fx, fy, r: null, x0: e.clientX, y0: e.clientY, mosso: nuovo };
+    sel = nuovo ? null : m.id;
+    window.addEventListener('pointermove', muovi);
+    window.addEventListener('pointerup', lascia);
+    window.addEventListener('pointercancel', annulla);
+    disegna(); muovi(e);
+  }
+  function muovi(e) {
+    if (!drag) return;
+    if (!drag.mosso && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+    drag.mosso = true;
+    const r = drag.r = posa(drag.m, punto(e), drag.fx, drag.fy);
+    const zid = r.z ? r.z.id : (drag.m.z === 'sc' ? 'sc' : '');
+    const col = !r.z ? '#d6423a' : r.errore ? '#d6423a' : GIALLO;
+    $('fantasma').innerHTML = `<g opacity="${r.z && !r.errore ? 0.9 : 0.55}">${gModulo(drag.m, r.ax, r.ay, zid, '', cornice(col))}</g>`;
+    dici(r.z ? r.errore : (drag.nuovo ? '' : 'Lascia qui fuori per eliminare il modulo.'));
+  }
+  function fine() {
+    window.removeEventListener('pointermove', muovi);
+    window.removeEventListener('pointerup', lascia);
+    window.removeEventListener('pointercancel', annulla);
+    drag = null;
+  }
+  function annulla() { fine(); dici(''); disegna(); }
+  function lascia() {
+    const d = drag; fine();
+    if (!d) return;
+    const r = d.r, m = d.m;
+    let msg = '';
+    if (d.mosso && r) {
+      if (r.z && !r.errore) {
+        if (r.z.id === 'sc') m.rot = 0;
+        m.z = r.z.id; m.x = r.x; m.y = r.y;
+        if (d.nuovo) { m.id = 'm' + (S.n++); S.moduli.push(m); }
+        sel = m.id;
+      } else if (r.z) msg = r.errore;
+      else if (!d.nuovo) { S.moduli = S.moduli.filter(o => o !== m); sel = null; }
+    }
+    dici(msg); salva(); disegna();
+  }
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    const g = e.target.closest('.mod');
+    if (g) {
+      const m = S.moduli.find(o => o.id === g.dataset.id); if (!m) return;
+      const p = punto(e), z = zona(m.z), [W, H] = dim(m, m.z);
+      inizia(e, m, false, (p.x - m.x) / W, (p.y - z.y0 - m.y) / H);
+      return;
+    }
+    const sz = e.target.closest('.sez'), tg = e.target.closest('.togli');
+    if (sz) return chiediSezione(sz.dataset.z);
+    if (tg) return togliLastra(tg.dataset.z);
+    sel = null; disegna();
+  });
+
+  /* --------------------------------------------------------------- azioni */
+  let tMsg = 0;
+  function dici(t) { $('msg').textContent = t || ''; clearTimeout(tMsg); if (t) tMsg = setTimeout(() => { $('msg').textContent = ''; }, 5000); }
+  const scelto = () => S.moduli.find(m => m.id === sel) || null;
+  function aggiornaBarra() {
+    const m = scelto();
+    for (const id of ['bRuota', 'bColore', 'bDuplica', 'bElimina']) $(id).disabled = !m;
+    if (m && m.z === 'sc') $('bRuota').disabled = true;
+    const t = $('testo'), mostra = !!m && m.t === 'scritta';
+    t.classList.toggle('nascosto', !mostra);
+    if (mostra && document.activeElement !== t) t.value = m.testo || '';
+    $('bBianca150').disabled = S.bianche.filter(b => b.h === 150).length >= 2;
+    $('bBianca75').disabled = S.bianche.filter(b => b.h === 75).length >= 2;
+  }
+  function ruota() {
+    const m = scelto(); if (!m || m.z === 'sc') return;
+    const z = zona(m.z), prima = [m.rot, m.x, m.y];
+    m.rot = (m.rot + 1) % 4;
+    const [W, H] = dim(m, m.z);
+    m.x = Math.min(m.x, Math.max(0, LW - W)); m.y = Math.min(m.y, Math.max(0, z.h - H));
+    const err = libero(m, z, m.x, m.y);
+    if (err) { [m.rot, m.x, m.y] = prima; dici('Ruotato non ci sta: ' + err); }
+    salva(); disegna();
+  }
+  function colore() { const m = scelto(); if (!m) return; m.inv = !m.inv; salva(); disegna(); }
+  function elimina() { const m = scelto(); if (!m) return; S.moduli = S.moduli.filter(o => o !== m); sel = null; salva(); disegna(); }
+  function duplica() {
+    const m = scelto(); if (!m) return;
+    const z = zona(m.z), c = Object.assign({}, m), [W, H] = dim(m, m.z), py = m.z === 'sc' ? SCAFF : P;
+    for (let y = 0; y + H <= z.h + 0.01; y += py) for (let x = 0; x + W <= LW + 0.01; x += P) {
+      if (!libero(c, z, x, y)) { c.id = 'm' + (S.n++); c.x = x; c.y = y; S.moduli.push(c); sel = c.id; salva(); disegna(); return; }
+    }
+    dici('In questa lastra non c’è più posto.');
+  }
+  function aggiungiBianca(h) {
+    if (S.bianche.filter(b => b.h === h).length >= 2) return;
+    S.bianche.push({ id: 'w' + (S.n++), h }); salva(); disegna();
+  }
+  function togliLastra(id) {
+    const n = S.moduli.filter(m => m.z === id).length;
+    if (n && !confirm(`Su questa lastra ci sono ${n} moduli. La tolgo lo stesso?`)) return;
+    S.bianche = S.bianche.filter(b => b.id !== id); S.moduli = S.moduli.filter(m => m.z !== id); delete S.sezioni[id];
+    sel = null; salva(); disegna();
+  }
+  let zDlg = null;
+  function chiediSezione(id) {
+    zDlg = id; const d = $('dlg'); $('dlgIn').value = S.sezioni[id] || '';
+    if (d.showModal) d.showModal();
+    else { const v = prompt('Sezione di questa lastra', S.sezioni[id] || ''); if (v !== null) { S.sezioni[id] = v.trim(); salva(); disegna(); } }
+  }
+  $('dlg').addEventListener('close', () => {
+    if ($('dlg').returnValue === 'ok' && zDlg) { S.sezioni[zDlg] = $('dlgIn').value.trim(); salva(); disegna(); }
+    zDlg = null;
+  });
+
+  /* ---------------------------------------------------------- elenco pezzi */
+  const sigla = (nome) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function voce(m) {
+    const col = m.inv ? 'base blu, segno bianco' : 'base bianca, segno blu';
+    if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · ${col}`, `<a href="piega.html#scaffale=${m.ref}">apri in 3D e scarica l’STL</a>`];
+    if (m.t === 'pitt') { const f = sigla(tracciato(m.ref).nome); return [`Pittogramma 75 × 75 · ${tracciato(m.ref).nome} · ${col}`, `${f}_base-sede.stl + ${f}_segno.stl`]; }
+    if (m.t === 'freccia') return [`Freccia ${m.ref} · base ${m.lato} × ${m.lato} · ${col}`, `base-${m.lato}x${m.lato}-sede-freccia-${m.ref}.stl + freccia-${m.lato === 75 ? 50 : 100}mm.stl`];
+    if (m.t === 'base') return [`Base ${m.ref} ${num(m.w)} × ${num(m.h)} · ${m.inv ? 'blu' : 'bianca'}`, `base-${m.ref}_${m.w}x${m.h}.stl`];
+    return [`Scritta «${(m.testo || '').toUpperCase()}» ${m.w} × ${m.h} · ${col}`, 'da preparare'];
+  }
+  function elenco() {
+    const tot = new Map();
+    for (const m of S.moduli) { const [a, b] = voce(m), k = a + '|' + b; tot.set(k, { a, b, n: (tot.get(k) || { n: 0 }).n + 1 }); }
+    const righe = [...tot.values()].sort((p, q) => p.a.localeCompare(q.a));
+    const sez = ZONE.filter(z => z.id !== 'sc').map(z => {
+      const n = S.moduli.filter(m => m.z === z.id).length;
+      return `<tr><td>${n}</td><td>${esc(z.nome)}</td><td>${esc(S.sezioni[z.id] || '—')}</td></tr>`;
+    }).join('');
+    $('elenco').innerHTML =
+      `<h2>LE LASTRE</h2><table><tr><th>Moduli</th><th>Lastra</th><th>Sezione</th></tr>${sez}</table>` +
+      `<h2 style="margin-top:14px">I PEZZI DA STAMPARE</h2>` +
+      (righe.length ? `<table><tr><th>N.</th><th>Pezzo</th><th>File</th></tr>${righe.map(r => `<tr><td>${r.n}</td><td>${esc(r.a)}</td><td>${r.b.startsWith('<a') ? r.b : esc(r.b)}</td></tr>`).join('')}</table>`
+        : '<p>Ancora nessun modulo: trascinane uno dalla colonna a sinistra.</p>');
+    intestazione();
+  }
+
+  /* ------------------------------------------------------- salva e apri */
+  function intestazione() { $('stampaTitolo').textContent = `Classe ${S.classe || '—'} · Gruppo ${S.gruppo || '—'} · ${S.studenti || '—'}`; }
+  function salva() { if (DOCENTE) return; try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } catch (e) { /* senza memoria si lavora lo stesso */ } }
+  function carica(o) {
+    const n = vuoto();
+    if (!o || !Array.isArray(o.moduli)) return false;
+    n.gruppo = String(o.gruppo || ''); n.classe = String(o.classe || ''); n.studenti = String(o.studenti || ''); n.rid = String(o.rid || ''); n.n = +o.n || 1;
+    n.bianche = (o.bianche || []).filter(b => b && (b.h === 150 || b.h === 75)).map(b => ({ id: String(b.id), h: b.h }));
+    for (const k of Object.keys(o.sezioni || {})) n.sezioni[k] = String(o.sezioni[k]);
+    const prima = S; S = n; ZONE = zone();
+    for (const m of o.moduli) {
+      if (!m || !['pitt', 'freccia', 'base', 'scritta'].includes(m.t) || !zona(m.z)) continue;
+      const c = { id: 'm' + (S.n++), t: m.t, ref: String(m.ref || ''), z: m.z, x: +m.x || 0, y: +m.y || 0, rot: (+m.rot || 0) % 4, inv: !!m.inv };
+      if (m.t === 'pitt' && !SEGNI.find(s => s.id === c.ref)) continue;
+      if (m.t === 'freccia') c.lato = m.lato === 150 ? 150 : 75;
+      if (m.t === 'base' || m.t === 'scritta') { c.w = +m.w || 75; c.h = +m.h || 75; }
+      if (m.t === 'scritta') c.testo = String(m.testo || '');
+      if (!libero(c, zona(c.z), c.x, c.y)) S.moduli.push(c);
+    }
+    if (!S) S = prima;
+    sel = null; for (const k of ['classe', 'gruppo', 'studenti']) $(k).value = S[k]; salva(); disegna();
+    return true;
+  }
+  function scarica() {
+    const nome = 'proposta-' + (sigla(S.classe + ' ' + S.gruppo) || 'gruppo') + '.json';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+    a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    dici('Salvato il file ' + nome + '.');
+  }
+
+
+  /* ------------------------------------------- consegna in rete (come i pittogrammi) */
+  // stessa tabella della pagina di disegno: una riga per gruppo, nella classe «<codice>-lastre»
+  const CLOUD = {
+    url: 'https://ktowgkhjttesdawiaqrq.supabase.co',
+    chiave: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt0b3dna2hqdHRlc2Rhd2lhcXJxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3NjU5NjIsImV4cCI6MjExMDM0MTk2Mn0.cB2mBBVNvnMUZWSwnRaXmwV8rYSg-267rj9pk1yUyGU'
+  };
+  const CODA = '-lastre';
+  let db = null;
+  const rete = () => db || (window.supabase ? (db = window.supabase.createClient(CLOUD.url, CLOUD.chiave)) : null);
+  const nuovoId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+  const diciRete = (t) => { $('statoRete').textContent = t; };
+  async function consegna() {
+    const c = sigla(S.classe);
+    if (!c) return diciRete('Scrivete la classe.');
+    if (!S.gruppo.trim()) return diciRete('Scrivete il nome del gruppo.');
+    if (!S.studenti.trim()) return diciRete('Scrivete i nomi degli studenti.');
+    if (!rete()) return diciRete('Senza internet: usate «Salva file».');
+    if (!S.rid) S.rid = nuovoId();
+    salva(); diciRete('Invio…');
+    const { error } = await db.from('pittogrammi_segni').upsert([{ id: S.rid, classe: c + CODA, autori: S.studenti.trim(), nome: S.gruppo.trim(),
+      tratti: [{ proposta: S }], aggiornato: new Date().toISOString() }]);
+    diciRete(error ? 'Non consegnato: ' + error.message : 'Consegnato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '. Dopo ogni modifica, consegnate di nuovo.');
+  }
+  $('bConsegna').addEventListener('click', consegna);
+
+  /* ------------------------------------------------------- vista docente */
+  let righe = [];
+  async function leggiClassi() {
+    if (!rete()) { $('consegne').innerHTML = '<p>Senza internet non riesco a leggere le consegne.</p>'; return; }
+    const { data, error } = await db.from('pittogrammi_segni').select('classe').like('classe', '%' + CODA);
+    if (error) { $('consegne').innerHTML = `<p>Errore: ${esc(error.message)}</p>`; return; }
+    const cl = [...new Set(data.map(r => r.classe))].sort(), s = $('selClasse'), prima = s.value;
+    s.innerHTML = '<option value="">— classe —</option>' + cl.map(c => `<option value="${esc(c)}">${esc(c.slice(0, -CODA.length).toUpperCase())}</option>`).join('');
+    if (cl.includes(prima)) s.value = prima; else if (cl.length === 1) s.value = cl[0];
+    leggiConsegne();
+  }
+  async function leggiConsegne() {
+    const c = $('selClasse').value; righe = [];
+    if (c) {
+      const { data, error } = await db.from('pittogrammi_segni').select('*').eq('classe', c).order('nome');
+      if (error) { $('consegne').innerHTML = `<p>Errore: ${esc(error.message)}</p>`; return; }
+      righe = data || [];
+    }
+    $('consegne').innerHTML = !c ? '<p>Scegli una classe.</p>' : !righe.length ? '<p>Ancora nessuna consegna.</p>' :
+      righe.map((r, i) => `<button class="consegna" data-i="${i}"><b>${esc(r.nome || '(senza nome)')}</b><small>${esc(r.autori || '')}</small><small>consegnato ${new Date(r.aggiornato).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></button>`).join('') +
+      '<p><button class="consegna" id="bAggiorna" style="text-align:center">↻ AGGIORNA</button></p>';
+  }
+  function modoDocente() {
+    document.querySelector('.testata h1').textContent = 'BIBLIOTECA: LE PROPOSTE DEI GRUPPI';
+    $('colDocente').classList.remove('nascosto'); $('colModuli').classList.add('nascosto');
+    for (const id of ['barraFile', 'consegna']) $(id).classList.add('nascosto');
+    $('barraFile').insertAdjacentHTML('afterend', '<div class="barra"><button id="bStampa2">Stampa / PDF</button></div>');
+    $('bStampa2').addEventListener('click', () => window.print());
+    for (const k of ['classe', 'gruppo', 'studenti']) $(k).readOnly = true;
+    $('selClasse').addEventListener('change', leggiConsegne);
+    $('consegne').addEventListener('click', (e) => {
+      if (e.target.closest('#bAggiorna')) return leggiClassi();
+      const b = e.target.closest('.consegna'); if (!b) return;
+      const r = righe[+b.dataset.i], p = r && Array.isArray(r.tratti) && r.tratti[0] && r.tratti[0].proposta;
+      if (!p) return dici('Questa consegna non si legge.');
+      carica(Object.assign({}, p, { gruppo: r.nome, studenti: r.autori }));
+      $('classe').value = (r.classe || '').slice(0, -CODA.length).toUpperCase();
+      $('consegne').querySelectorAll('.consegna').forEach(x => x.classList.toggle('att', x === b));
+    });
+    disegna(); leggiClassi();
+  }
+
+  /* ------------------------------------------------------------ tavolozza */
+  const PAL = [];
+  function pezzo(m, nome) {
+    const [w, h] = lati(m), k = PAL.push(m) - 1;
+    return `<div class="pezzo" data-k="${k}" title="${esc(nome)}"><svg viewBox="-1 -1 ${w + 2} ${h + 2}" style="height:${Math.max(14, Math.round(44 * h / 75))}px">${contenuto(m)}</svg><small>${esc(nome)}</small></div>`;
+  }
+  function tavolozza() {
+    let d = '';
+    MOTIVI.slice(1).forEach(mo => [0, 1].forEach(i => {
+      const c = i ? BIANCO : BLU, o = 'opacity=".45"';
+      const p = { righe: [6, 6, `<path d="M0 3H6" stroke="${c}" stroke-width=".8" ${o}/>`],
+        rombi: [8, 8, `<path d="M0 4L4 0L8 4L4 8Z" fill="none" stroke="${c}" stroke-width=".6" ${o}/>`],
+        puntini: [6, 6, `<circle cx="3" cy="3" r="1" fill="${c}" ${o}/>`],
+        onde: [12, 6, `<path d="M0 3Q3 0 6 3T12 3" fill="none" stroke="${c}" stroke-width=".8" ${o}/>`] }[mo];
+      d += `<pattern id="mot-${mo}-${i}" width="${p[0]}" height="${p[1]}" patternUnits="userSpaceOnUse">${p[2]}</pattern>`;
+    }));
+    $('motivi').innerHTML = d;
+    const nuovo = (o) => Object.assign({ rot: 0, inv: false }, o);
+    $('palPitt').innerHTML = SEGNI.map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('');
+    $('palFrecce').innerHTML = [75, 150].map(l => ['dritta', 'diagonale'].map(r => pezzo(nuovo({ t: 'freccia', ref: r, lato: l }), `${r} ${l}`)).join('')).join('');
+    $('palSigle').innerHTML = ['IT', 'EN', 'SP', 'DE', 'FR'].map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
+    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `scritta ${w} × 75`)).join('');
+    $('selMotivo').innerHTML = MOTIVI.map(m => `<option value="${m}">Motivo: ${m}</option>`).join('');
+    basi();
+  }
+  let primaBase = -1;
+  function basi() {
+    if (primaBase < 0) primaBase = PAL.length; else PAL.length = primaBase;
+    const mo = $('selMotivo').value || 'liscia';
+    $('palBasi').innerHTML = FORMATI.map(([w, h]) => pezzo({ t: 'base', ref: mo, w, h, rot: 0, inv: false }, `${num(w)} × ${num(h)}`)).join('');
+  }
+  $('moduli').addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.pezzo'); if (!el || e.button) return;
+    inizia(e, Object.assign({}, PAL[+el.dataset.k]), true, 0.5, 0.5);
+  });
+  $('selMotivo').addEventListener('change', basi);
+
+  /* --------------------------------------------------------------- comandi */
+  $('bRuota').addEventListener('click', ruota);
+  $('bColore').addEventListener('click', colore);
+  $('bDuplica').addEventListener('click', duplica);
+  $('bElimina').addEventListener('click', elimina);
+  $('bBianca150').addEventListener('click', () => aggiungiBianca(150));
+  $('bBianca75').addEventListener('click', () => aggiungiBianca(75));
+  $('bSalva').addEventListener('click', scarica);
+  $('bStampa').addEventListener('click', () => window.print());
+  $('bSvuota').addEventListener('click', () => { if (confirm('Cancello tutta la proposta?')) { const p = S; S = vuoto(); for (const k of ['classe', 'gruppo', 'studenti', 'rid']) S[k] = p[k]; sel = null; salva(); disegna(); } });
+  $('bApri').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { let ok = false; try { ok = carica(JSON.parse(t)); } catch (err) { ok = false; } dici(ok ? '' : 'Questo file non è una proposta.'); });
+    e.target.value = '';
+  });
+  for (const k of ['classe', 'gruppo', 'studenti']) $(k).addEventListener('input', () => { S[k] = $(k).value; salva(); intestazione(); });
+  $('testo').addEventListener('input', () => { const m = scelto(); if (m && m.t === 'scritta') { m.testo = $('testo').value; salva(); disegna(); } });
+  window.addEventListener('keydown', (e) => {
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || $('dlg').open) return;
+    const k = e.key.toLowerCase();
+    if (k === 'r') ruota(); else if (k === 'c') colore(); else if (k === 'd') duplica();
+    else if (k === 'delete' || k === 'backspace') { e.preventDefault(); elimina(); }
+    else if (k === 'escape') { if (drag) annulla(); else { sel = null; disegna(); } }
+  });
+
+  /* ---------------------------------------------------------------- avvio */
+  tavolozza();
+  let memoria = null;
+  try { memoria = DOCENTE ? null : JSON.parse(localStorage.getItem(CHIAVE) || 'null'); } catch (e) { memoria = null; }
+  if (DOCENTE) modoDocente(); else if (!memoria || !carica(memoria)) disegna();
+  window.addEventListener('hashchange', () => location.reload());
+  window.COMPONI = { stato: () => S, carica };
+})();

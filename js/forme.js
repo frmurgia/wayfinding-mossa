@@ -64,179 +64,26 @@
 
   /* ---------- FORME ---------- */
   const FORME = {
-    piastra: {
-      nome: 'Piastra con una piega',
+    scaffale: {
+      nome: 'Pezzo da scaffale (piega a 90°)',
       parametri: [
-        { k: 'L', nome: 'Lunghezza', min: 30, max: 250, passo: 1, def: 120 },
-        { k: 'H', nome: 'Larghezza', min: 20, max: 200, passo: 1, def: 70 },
-        { k: 'pos', nome: 'Posizione piega', min: 5, max: 245, passo: 1, def: 40 },
-        { k: 'ang', nome: 'Angolo', min: -180, max: 180, passo: 5, def: 90 },
-        { k: 'r', nome: 'Raggio curva', min: 0, max: 80, passo: 0.5, def: 15 },
+        { k: 'A', nome: 'Lato del pittogramma', min: 60, max: 150, passo: 1, def: 75 },
+        { k: 'fl', nome: 'Aletta sul ripiano', min: 15, max: 120, passo: 1, def: 40 },
+        { k: 'r', nome: 'Raggio della piega', min: 1, max: 30, passo: 0.5, def: 6 },
         { k: 'glifo', nome: 'Pittogramma', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE }
       ],
+      // pezzo pieno: l'aletta si appoggia sul ripiano (sotto i libri), la faccia con il pittogramma sta in piedi sul bordo
       costruisci(p, t) {
-        const x = -p.L / 2 + Math.min(p.pos, p.L - 5);
-        const piega = { a: [x, -p.H / 2 - 1], b: [x, p.H / 2 + 1], angolo: p.ang, raggio: p.r, fase: 1 };
-        return {
-          area: [rett(-p.L / 2, -p.H / 2, p.L / 2, p.H / 2)],
-          pieghe: [piega],
-          cerniere: [zonaCurva(piega.a, piega.b, 1, lungCurva(p.r, t, p.ang), 4)],
-          rilievi: p.glifo !== 'nessuno' ? glifo(p.glifo, (x + p.L / 2) / 2, 0, Math.min(p.H, p.L / 2 - p.pos / 2) - 16) : [],
-          base: [(x + p.L / 2) / 2, 0]
-        };
-      }
-    },
-
-    clip: {
-      nome: 'Tessera a clip sul bordo (U)',
-      parametri: [
-        { k: 'A', nome: 'Larghezza', min: 30, max: 160, passo: 1, def: 60 },
-        { k: 'B', nome: 'Altezza', min: 30, max: 160, passo: 1, def: 60 },
-        { k: 'T', nome: 'Spessore del ripiano', min: 3, max: 40, passo: 0.5, def: 6 },
-        { k: 'ritorno', nome: 'Aletta sul retro', min: 10, max: 80, passo: 1, def: 30 },
-        { k: 'glifo', nome: 'Pittogramma', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE }
-      ],
-      costruisci(p, t) {
-        const { A, B, T } = p;
-        const r = T / 2, arcoL = lungCurva(r, t, 180);
-        const piega = { nome: 'clip a U', a: [A / 2, -B / 2 - 1], b: [A / 2, B / 2 + 1], angolo: -180, raggio: r, fase: 1 };
-        return {
-          area: [rett(-A / 2, -B / 2, A / 2 + arcoL + p.ritorno, B / 2)],
-          pieghe: [piega],
-          cerniere: [zonaCurva(piega.a, piega.b, -1, arcoL, 4)],
-          pieni: [rett(A / 2 + arcoL + p.ritorno - 6, -B / 2, A / 2 + arcoL + p.ritorno, B / 2)],
-          rilievi: glifo(p.glifo, 0, 0, Math.min(A, B) - 16),
-          base: [0, 0],
-          riferimento: { tipo: 'lastra', poligono: rett(A / 2 - 150, -B / 2 - 45, A / 2, B / 2 + 45), fori: [], z0: -T, z1: 0 }
-        };
-      }
-    },
-
-    bandiera: {
-      nome: 'Segnale a bandiera (prisma)',
-      parametri: [
-        { k: 'f', nome: 'Larghezza faccia', min: 30, max: 90, passo: 1, def: 60 },
-        { k: 'L', nome: 'Lunghezza', min: 60, max: 220, passo: 1, def: 170 },
-        { k: 'r', nome: 'Raggio spigoli', min: 0.5, max: 20, passo: 0.5, def: 7 },
-        { k: 'g1', nome: 'Pittogramma lato 1', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE },
-        { k: 'g2', nome: 'Pittogramma lato 2', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE }
-      ],
-      costruisci(p, t) {
-        const { f, L } = p, r = p.r, ang = -120;
-        const Lc = lungCurva(r, t, ang);
-        const area = [rett(-1.5 * f, -L / 2, 1.5 * f, L / 2), rett(1.5 * f - 1, -L / 2 + 12, 1.5 * f + 13, L / 2 - 12)];
-        const pieghe = [
-          { nome: 'spigolo 1', a: [-f / 2, -L / 2 - 1], b: [-f / 2, L / 2 + 1], angolo: ang, raggio: r, fase: 1 },
-          { nome: 'spigolo 2', a: [f / 2, -L / 2 - 1], b: [f / 2, L / 2 + 1], angolo: ang, raggio: r, fase: 1 },
-          { nome: 'linguetta', a: [1.5 * f, -L / 2 + 11], b: [1.5 * f, L / 2 - 11], angolo: ang, raggio: 0.5, fase: 2 }
-        ];
-        const fori = [cerchio(0, L / 2 - 12, 2.2), cerchio(0, -L / 2 + 12, 2.2),
-          cerchio(1.5 * f + 7, L / 4, 1.8), cerchio(1.5 * f + 7, -L / 4, 1.8),
-          cerchio(-1.5 * f + 7, L / 4, 1.8), cerchio(-1.5 * f + 7, -L / 4, 1.8)];
-        const pieni = [cerchio(0, L / 2 - 12, 5), cerchio(0, -L / 2 + 12, 5), rett(1.5 * f, -L / 2 + 12, 1.5 * f + 13, L / 2 - 12),
-          cerchio(-1.5 * f + 7, L / 4, 4), cerchio(-1.5 * f + 7, -L / 4, 4)];
-        const lato = Math.min(f - 18, L - 30);
-        return {
-          area, pieghe, fori, pieni,
-          cerniere: [zonaCurva(pieghe[0].a, pieghe[0].b, -1, Lc, 4), zonaCurva(pieghe[1].a, pieghe[1].b, 1, Lc, 4)],
-          rilievi: glifo(p.g1, -f, 0, lato, -90).concat(glifo(p.g2, f, 0, lato, 90)),
-          base: [0, 0],
-          vistaRuota: [0, 180, 0]
-        };
-      }
-    },
-
-    fascia: {
-      nome: 'Fascia curva per colonna',
-      parametri: [
-        { k: 'L', nome: 'Lunghezza', min: 120, max: 400, passo: 1, def: 240 },
-        { k: 'H', nome: 'Altezza', min: 40, max: 160, passo: 1, def: 90 },
-        { k: 'Rc', nome: 'Raggio colonna', min: 20, max: 150, passo: 1, def: 45 },
-        { k: 'g1', nome: 'Pittogramma 1', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE },
-        { k: 'g2', nome: 'Pittogramma 2', tipo: 'sel', opzioni: opzGlifi, def: 'nessuno' },
-        { k: 'g3', nome: 'Pittogramma 3', tipo: 'sel', opzioni: opzGlifi, def: 'nessuno' }
-      ],
-      costruisci(p, t) {
-        const { L, H, Rc } = p;
-        const x0 = -L / 2 + 12;
-        const R = Rc + t / 2;
-        const ang = -Math.min(355, (L - 12 - 4) / R * 180 / PI);
-        const lato = H - 26, passo = Math.min(lato + 30, (L - 40) / 3);
-        const R2 = R; // posizioni dei pittogrammi lungo la fascia
-        const cx = (i) => x0 + 10 + lato / 2 + i * passo;
-        return {
-          area: [rett(-L / 2, -H / 2, L / 2, H / 2)],
-          pieghe: [{ nome: 'curvatura', a: [x0, -H / 2 - 1], b: [x0, H / 2 + 1], angolo: ang, raggio: Rc, fase: 1 }],
-          cerniere: [],
-          rilievi: glifo(p.g1, cx(0), 0, lato).concat(glifo(p.g2, cx(1), 0, lato)).concat(glifo(p.g3, cx(2), 0, lato)),
-          base: [-L / 2 + 5, 0],
-          riferimento: { tipo: 'colonna', cx: x0, cz: t / 2 - R2, r: Rc - 0.3, y0: -H / 2 - 60, y1: H / 2 + 60 },
-          vistaRuota: [90, 0, 0]
-        };
-      }
-    },
-
-    targhetta: {
-      nome: 'Targhetta a bandiera da porta',
-      parametri: [
-        { k: 'L', nome: 'Lunghezza', min: 60, max: 240, passo: 1, def: 150 },
-        { k: 'H', nome: 'Altezza', min: 30, max: 120, passo: 1, def: 55 },
-        { k: 'fl', nome: 'Flangia a muro', min: 18, max: 70, passo: 1, def: 40 },
-        { k: 'r', nome: 'Raggio curva', min: 0.5, max: 25, passo: 0.5, def: 10 },
-        { k: 'glifo', nome: 'Pittogramma', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE },
-        { k: 'glifo2', nome: 'Secondo pittogramma', tipo: 'sel', opzioni: opzGlifi, def: 'nessuno' }
-      ],
-      costruisci(p, t) {
-        const { L, H, fl, r } = p;
-        const piega = { nome: 'flangia', a: [-L / 2, -H / 2 - 1], b: [-L / 2, H / 2 + 1], angolo: -90, raggio: r, fase: 1 };
+        const { A, fl, r } = p;
+        const piega = { nome: 'aletta', a: [-A / 2, -A / 2 - 1], b: [-A / 2, A / 2 + 1], angolo: -90, raggio: r, fase: 1 };
         const Lc = lungCurva(r, t, 90);
-        const xh = -L / 2 - Math.max(Lc + 7, fl * 0.55);
-        const R = r + t / 2;
-        const xw = -L / 2 - R - t / 2;
         return {
-          area: [rett(-L / 2 - fl, -H / 2, L / 2, H / 2)],
+          area: [rett(-A / 2 - Lc - fl, -A / 2, A / 2, A / 2)],
           pieghe: [piega],
           cerniere: [zonaCurva(piega.a, piega.b, -1, Lc, 4)],
-          fori: [cerchio(xh, H / 4, 2.25), cerchio(xh, -H / 4, 2.25)],
-          pieni: [cerchio(xh, H / 4, 5.5), cerchio(xh, -H / 4, 5.5)],
-          rilievi: glifo(p.glifo, -L / 2 + H / 2 + 2, 0, H - 16).concat(glifo(p.glifo2, L / 2 - H / 2 - 2, 0, H - 16)),
-          base: [0, 0],
-          riferimento: { tipo: 'lastra', poligono: rett(xw - 12, -H / 2 - 70, xw, H / 2 + 70), fori: [], z0: -fl - 60, z1: 40, colore: '#d9d6cf' },
-          vistaRuota: [90, 0, 0]
-        };
-      }
-    },
-
-    molletta: {
-      nome: 'Molletta (striscia ripiegata a U)',
-      parametri: [
-        { k: 'uso', nome: 'Uso', tipo: 'sel', opzioni: [['porta', 'Appendiporta (sull’anta)'], ['tubo', 'Appesa a un tubo o cavo']], def: 'porta' },
-        { k: 'W', nome: 'Larghezza', min: 30, max: 200, passo: 1, def: 70 },
-        { k: 'A', nome: 'Gamba davanti', min: 30, max: 200, passo: 1, def: 110 },
-        { k: 'B', nome: 'Gamba dietro', min: 20, max: 200, passo: 1, def: 70 },
-        { k: 'sp', nome: 'Spessore anta / Ø tubo', min: 4, max: 60, passo: 1, def: 40 },
-        { k: 'g1', nome: 'Pittogramma davanti', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE },
-        { k: 'g2', nome: 'Pittogramma dietro', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE }
-      ],
-      costruisci(p, t) {
-        const { W, A, B } = p;
-        const r = p.sp / 2;                          // raggio interno = metà spessore dell'anta / raggio del tubo
-        const Lc = lungCurva(r, t, 180);
-        const yf = A;                                // linea di piega in cima alla gamba davanti
-        const yB = yf + Lc;                          // inizio della gamba dietro
-        const lato = Math.min(W - 16, A - 20);
-        const latoB = Math.min(W - 16, B - 14);
-        const porta = p.uso !== 'tubo';
-        return {
-          area: [rett(-W / 2, 0, W / 2, yB + B)],
-          pieghe: [{ nome: 'curva a U', a: [-W / 2 - 1, yf], b: [W / 2 + 1, yf], angolo: -180, raggio: r, fase: 1 }],
-          cerniere: [],
-          rilievi: glifo(p.g1, 0, A / 2, lato).concat(latoB > 12 ? glifoRetro(p.g2, 0, yB + B / 2, latoB) : []),
-          base: [0, A / 2],
-          riferimento: porta
-            ? { tipo: 'lastra', poligono: rett(-W / 2 - 90, yf - 260, W / 2 + 90, yf), fori: [], z0: -2 * r, z1: 0, colore: '#c9a77c' }
-            : { tipo: 'tubo', y: yf, z: t / 2 - (r + t / 2), r: Math.max(1, r - 0.3), x0: -W / 2 - 120, x1: W / 2 + 120 },
-          vistaRuota: [90, 0, 0]
+          rilievi: glifo(p.glifo, 0, 0, A - 18, -90),
+          base: [-A / 2 - Lc - fl / 2, 0],
+          vistaRuota: [0, 180, 0]
         };
       }
     },
@@ -244,14 +91,14 @@
     tessera: {
       nome: 'Tessera pittogramma (piatta)',
       parametri: [
-        { k: 'A', nome: 'Lato', min: 30, max: 200, passo: 1, def: 60 },
+        { k: 'A', nome: 'Lato', min: 30, max: 200, passo: 1, def: 75 },
         { k: 'glifo', nome: 'Pittogramma', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE }
       ],
       costruisci(p) {
         return {
           area: [rett(-p.A / 2, -p.A / 2, p.A / 2, p.A / 2)],
           pieghe: [], cerniere: [],
-          rilievi: glifo(p.glifo, 0, 0, p.A - 16),
+          rilievi: glifo(p.glifo, 0, 0, p.A - 18),
           base: [0, 0]
         };
       }
@@ -267,46 +114,16 @@
   /* ---------- ESEMPI per la presentazione del corso ---------- */
   const ESEMPI = [
     {
-      id: 'clip', forma: 'clip', titolo: 'La tessera a clip', lezione: 'Lezione 7–8 — Montaggio sulle lastre',
-      testo: 'La tessera si piega a U di 180° direttamente sul bordo della lastra (la lastra stessa fa da dima). Raggio interno = metà dello spessore della lastra: si stringe da sola e si sfila quando serve.',
-      aggancio: 'B — clip a U termoformata sul bordo',
-      trama: { tipo: 'griglia', passo: 6, larghezza: 1.2, angolo: 45, bordo: 2.4 }, strati: 8, colore: 'giallo', coloreRilievo: 'nero'
+      id: 'scaffale', forma: 'scaffale', titolo: 'Il pezzo da scaffale', lezione: 'Biblioteca — dentro le librerie',
+      testo: 'Un pezzo pieno: il pittogramma da 75 mm, una fascia che si piega a 90° e l’aletta che si appoggia sul ripiano, sotto i libri: il pittogramma resta in piedi sul bordo.',
+      aggancio: 'aletta sul ripiano',
+      trama: { tipo: 'pieno', passo: 6, larghezza: 1.2, angolo: 0, bordo: 2.4 }, strati: 10, colore: 'bianco', coloreRilievo: 'blu'
     },
     {
-      id: 'bandiera', forma: 'bandiera', titolo: 'Il segnale a bandiera', lezione: 'Lezione 2 — Wayfinding: leggibile da entrambi i lati',
-      testo: 'Una striscia con tre facce si chiude in un prisma dagli spigoli arrotondati: due facce inclinate, leggibili da chi arriva da destra e da sinistra nel corridoio. La terza faccia ha i fori per appenderlo (qui è mostrato capovolto, come un leggio).',
-      aggancio: 'C — linguetta interna + 2 rivetti',
-      trama: { tipo: 'triangoli', passo: 8, larghezza: 1.2, angolo: 0, bordo: 2.4 }, strati: 8, colore: 'bianco', coloreRilievo: 'nero'
-    },
-    {
-      id: 'fascia', forma: 'fascia', titolo: 'La fascia per colonna', lezione: 'Lezione 5 — Pieghe con raggio grande',
-      testo: 'Non tutte le pieghe sono spigoli: con un raggio grande la trama si avvolge attorno a un pilastro. La trama a onde si allunga e si accorcia senza rompersi.',
-      aggancio: 'B — chiusura elastica attorno alla colonna',
-      trama: { tipo: 'onde', passo: 7, larghezza: 1.2, angolo: 0, bordo: 2.4 }, strati: 6, colore: 'bianco', coloreRilievo: 'nero'
-    },
-    {
-      id: 'appendiporta', forma: 'molletta', par: { uso: 'porta' }, titolo: 'L’appendiporta', lezione: 'Lezione 5 — Dare volume con le curve',
-      testo: 'Una sola striscia ripiegata a U con una curva larga quanto lo spessore dell’anta: si appoggia sopra la porta senza viti e si legge dal corridoio e dall’aula. Si piega in acqua calda direttamente sulla porta, o su un listello dello stesso spessore.',
-      aggancio: 'B — molletta a U sull’anta',
-      trama: { tipo: 'griglia', passo: 6, larghezza: 1.2, angolo: 0, bordo: 2.4 }, strati: 8, colore: 'bianco', coloreRilievo: 'nero'
-    },
-    {
-      id: 'appeso', forma: 'molletta', par: { uso: 'tubo', W: 90, A: 90, B: 90, sp: 16 }, titolo: 'Il cartello appeso', lezione: 'Lezione 2 — Wayfinding: leggibile da entrambi i lati',
-      testo: 'La stessa striscia, ripiegata attorno a un tubo o a un cavo teso nel corridoio: due facce uguali, una per chi arriva da ciascun lato. La freccia sul retro è specchiata, così indica la stessa direzione reale.',
-      aggancio: 'B — anello attorno al tubo',
-      trama: { tipo: 'pallini', passo: 6, larghezza: 1.2, angolo: 0, bordo: 2.4 }, strati: 8, colore: 'giallo', coloreRilievo: 'nero'
-    },
-    {
-      id: 'targhetta', forma: 'targhetta', titolo: 'La targhetta a bandiera', lezione: 'Lezione 3 — CAD e stampa, la targhetta',
-      testo: 'Il primo oggetto: una targhetta che sporge dal muro accanto alla porta dell’aula. Una sola curva morbida (raggio 10 mm) crea la flangia da avvitare. Due pittogrammi neri stampati a parte e innestati con perni.',
-      aggancio: 'D — viti nei fori rinforzati',
-      trama: { tipo: 'griglia', passo: 6, larghezza: 1.2, angolo: 0, bordo: 2.4 }, strati: 8, colore: 'bianco', coloreRilievo: 'nero'
-    },
-    {
-      id: 'tessera', forma: 'tessera', titolo: 'Il pittogramma', lezione: 'Lezione 4 — Pittogrammi e icone del sistema',
-      testo: 'Ogni pittogramma è disegnato su una griglia 10 × 10 con un solo spessore di linea. Sulla carta prima, poi in CAD: lo stesso segno diventa un pezzo nero sottile, stampato a parte, che si innesta sulla tessera con piccoli perni.',
+      id: 'tessera', forma: 'tessera', titolo: 'Il pittogramma', lezione: 'Biblioteca — il modulo da 75 mm',
+      testo: 'Il modulo piatto da 75 mm con il segno scelto dalla classe.',
       aggancio: '—',
-      trama: { tipo: 'rombi', passo: 6, larghezza: 1.2, angolo: 0, bordo: 2.4 }, strati: 6, colore: 'giallo', coloreRilievo: 'nero'
+      trama: { tipo: 'pieno', passo: 6, larghezza: 1.2, angolo: 0, bordo: 2.4 }, strati: 10, colore: 'bianco', coloreRilievo: 'blu'
     }
   ];
 

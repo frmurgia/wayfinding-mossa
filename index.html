@@ -3,152 +3,144 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PIEGA — dal pittogramma al pezzo da stampare</title>
-  <meta name="description" content="Dal pittogramma disegnato dalla classe al pezzo da stampare in 3D e piegare: segnaletica della biblioteca, IT Lorenzo Mossa, Oristano.">
-  <link rel="stylesheet" href="css/stile.css?v=20261204e">
+  <title>Biblioteca — componi le lastre</title>
+  <meta name="description" content="La proposta del gruppo per la segnaletica della biblioteca: lastre, pittogrammi, frecce. IT Lorenzo Mossa, Oristano.">
+  <link rel="stylesheet" href="css/stile.css?v=20261209a">
+  <style>
+    #comp { flex: 1; display: flex; min-height: 0; user-select: none; -webkit-user-select: none; }
+    #comp input { user-select: text; -webkit-user-select: text; }
+    #moduli { width: 320px; flex: none; overflow-y: auto; background: #fff; border-right: 2px solid var(--blu); padding: 10px 12px 30px; }
+    #moduli h2 { font-size: 12px; letter-spacing: .06em; margin: 14px 0 6px; text-transform: uppercase; }
+    #moduli h2:first-child { margin-top: 0; }
+    #moduli p { margin: 0 0 8px; line-height: 1.4; }
+    .scelta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-items: end; }
+    .scelta.larghi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pezzo { background: var(--fondo); border: 1.5px solid var(--blu); padding: 4px 2px 2px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; text-align: center; }
+    .pezzo:hover { background: #fff; }
+    .pezzo svg { display: block; margin: 0 auto; height: 44px; max-width: 100%; pointer-events: none; }
+    .pezzo small { display: block; font-size: 9px; line-height: 1.15; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+    #selMotivo { width: 100%; margin-bottom: 6px; padding: 5px; border: 1.5px solid var(--blu); background: #fff; }
+    #tavolo { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 16px 40px; }
+    .barra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .barra button, .barra label.bottone, .barra input[type=text] { background: #fff; border: 1.5px solid var(--blu); color: var(--blu); padding: 6px 9px; font-weight: 700; text-transform: uppercase; }
+    .barra button, .barra label.bottone { cursor: pointer; }
+    .barra button:hover, .barra label.bottone:hover { background: var(--fondo); }
+    .barra button:disabled { opacity: .35; cursor: default; }
+    .barra button.pieno { background: var(--blu); color: #fff; }
+    .barra input[type=text] { text-transform: none; font-weight: 400; min-width: 260px; flex: 1; }
+    #testo { max-width: 200px; min-width: 0 !important; flex: none !important; }
+    #msg { color: var(--rosso); font-weight: 700; }
+    #consegna { margin: 0 0 10px; line-height: 1.5; max-width: 900px; }
+    #svg { display: block; width: 100%; max-width: 1250px; background: #fff; border: 1.5px solid var(--blu); user-select: none; -webkit-user-select: none; }
+    #svg .mod { cursor: grab; touch-action: none; }
+    #svg .via { opacity: .25; }
+    #svg .sez, #svg .togli { cursor: pointer; }
+    #svg text { font-family: Menlo, Consolas, monospace; }
+    #elenco { margin-top: 14px; max-width: 1250px; }
+    #elenco h2 { font-size: 13px; letter-spacing: .06em; margin: 0 0 6px; }
+    #elenco table { border-collapse: collapse; width: 100%; background: #fff; }
+    #elenco td, #elenco th { border: 1.5px solid var(--blu); padding: 4px 8px; text-align: left; vertical-align: top; }
+    #elenco td:first-child { width: 3.5em; text-align: right; font-weight: 700; }
+    dialog { border: 2px solid var(--blu); padding: 16px; font-family: var(--font); color: var(--blu); }
+    dialog input { display: block; margin: 8px 0 12px; padding: 6px; width: 320px; border: 1.5px solid var(--blu); font: inherit; }
+    dialog button { background: var(--blu); color: #fff; border: 0; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+    #selClasse { width: 100%; padding: 5px; border: 1.5px solid var(--blu); background: #fff; margin-bottom: 8px; }
+    .consegna { display: block; width: 100%; text-align: left; background: var(--fondo); border: 1.5px solid var(--blu); padding: 6px 8px; margin-bottom: 6px; cursor: pointer; }
+    .consegna.att { background: var(--blu); color: #fff; }
+    .consegna b { display: block; text-transform: uppercase; }
+    .consegna small { display: block; line-height: 1.35; }
+    #statoRete { font-weight: 700; }
+    #stampaTitolo { display: none; }
+    @media print {
+      html, body { height: auto; overflow: visible; display: block; background: #fff; }
+      .testata nav, #moduli, .barra, #consegna { display: none !important; }
+      #comp { display: block; } #tavolo { overflow: visible; padding: 0; }
+      #stampaTitolo { display: block; font-size: 14px; font-weight: 700; margin: 8px 0; }
+      #svg, #elenco { max-width: none; }
+    }
+  </style>
 </head>
 <body>
   <header class="testata">
-    <h1>PIEGA: STAMPA E PIEGA I PITTOGRAMMI</h1>
+    <h1>BIBLIOTECA: COMPONI LE LASTRE</h1>
     <nav class="schede">
       <a href="pittogrammi/index.html">← DISEGNA I PITTOGRAMMI</a>
-      <button id="btnEsempi">ESEMPI</button>
-      <button id="btnGuida">GUIDA</button>
+      <a href="piega.html#esempi">ESEMPI</a>
+      <a href="piega.html">PEZZO DA SCAFFALE IN 3D →</a>
     </nav>
   </header>
 
-  <main id="app">
-    <aside id="pannello">
-      <!-- 1 SORGENTE -->
-      <section class="blocco" id="secSorgente">
-        <h2><span>1</span> Pezzo piatto</h2>
-        <div id="boxForma">
-          <label class="campo largo"><span>Forma</span><select id="selForma"></select></label>
-          <div id="parametriForma" class="griglia2"></div>
-        </div>
-      </section>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="motivi"></defs></svg>
 
-      <!-- 2 TRAMA -->
-      <section class="blocco" id="secTrama">
-        <h2><span>2</span> Trama e stampa</h2>
-        <div class="griglia2">
-          <label class="campo largo"><span>Trama</span><select id="tTipo"></select></label>
-          <label class="campo"><span>Passo (mm)</span><input type="number" id="tPasso" min="2" max="40" step="0.5"></label>
-          <label class="campo"><span>Linea (mm)</span><input type="number" id="tLarg" min="0.4" max="4" step="0.1"></label>
-          <label class="campo"><span>Angolo (°)</span><input type="number" id="tAng" min="-90" max="90" step="5"></label>
-          <label class="campo"><span>Bordo (mm)</span><input type="number" id="tBordo" min="0" max="10" step="0.2"></label>
-          <label class="campo"><span>Strati</span><input type="number" id="tStrati" min="2" max="40" step="1"></label>
-          <label class="campo"><span>Altezza strato</span><input type="number" id="tHStrato" min="0.08" max="0.4" step="0.02"></label>
-          <label class="campo check largo"><input type="checkbox" id="chkCerniere"><span>Barrette di cerniera nelle pieghe (mescola due trame)</span></label>
-          <label class="campo largo"><span>Pittogrammi</span><select id="tPitto">
-            <option value="rilievo">In rilievo sul pezzo (un pezzo solo, cambio colore)</option>
-            <option value="separato">Stampati a parte, a innesto (perni)</option>
-          </select></label>
-          <label class="campo"><span>Pittogramma: linea</span><input type="number" id="rLarg" min="1" max="8" step="0.2"></label>
-          <label class="campo"><span>Pittogramma: spessore</span><input type="number" id="rAlt" min="0" max="5" step="0.2"></label>
-        </div>
-        <div class="colori">
-          <div><span>Pezzo</span><div class="campioni" id="colPezzo"></div></div>
-          <div><span>Rilievo</span><div class="campioni" id="colRilievo"></div></div>
-        </div>
-      </section>
-
-      <!-- 3 PIEGHE -->
-      <section class="blocco" id="secPieghe">
-        <h2><span>3</span> Pieghe <small id="contaPieghe"></small></h2>
-        <p class="nota">Disegna le linee sulla vista dall’alto (sotto). <b>+</b> verso l’alto, <b>−</b> verso il piatto. Le pieghe con lo stesso numero di <b>fase</b> avvengono insieme.</p>
-        <div id="listaPieghe"></div>
-        <div class="riga-bottoni">
-          <button id="btnNuovaPiega" class="primario">+ Disegna piega</button>
-          <button id="btnResetPieghe">Ripristina</button>
-        </div>
-      </section>
-
-      <!-- 4 ESPORTA -->
-      <section class="blocco" id="secEsporta">
-        <h2><span>4</span> Esporta</h2>
-        <label class="campo largo"><span>Piatto stampante</span><select id="selPiatto">
-          <option value="250x210">Prusa MK4 / MK3 — 250 × 210</option>
-          <option value="256x256">Bambu A1 / P1S / X1 — 256 × 256</option>
-          <option value="220x220">Ender-3 / simili — 220 × 220</option>
-          <option value="180x180">Prusa Mini / Bambu A1 mini — 180 × 180</option>
-        </select></label>
-        <div id="infoStampa" class="nota"></div>
-        <div class="griglia2 bottoni">
-          <button id="expPiatto" class="primario">STL da stampare</button>
-          <button id="expPitto" class="primario nascosto">STL pittogramma</button>
-          <button id="expBase" class="nascosto" title="Il pezzo senza il segno: nello slicer si carica insieme a “STL solo segno”">STL solo base</button>
-          <button id="expSegno" class="nascosto" title="Solo il segno in rilievo, nella stessa posizione della base">STL solo segno</button>
-          <button id="expPiegato">STL piegato</button>
-          <button id="expPNG">Immagine PNG</button>
-          <button id="expJSON">Salva progetto</button>
-          <label class="bottone"><input type="file" id="inJSON" accept=".json" hidden>Apri progetto</label>
-          <button id="expSVG">Cartamodello SVG</button>
-        </div>
-      </section>
+  <main id="comp">
+    <aside id="moduli">
+      <div id="colDocente" class="nascosto">
+        <h2>Consegne</h2>
+        <select id="selClasse" aria-label="Classe"><option value="">— classe —</option></select>
+        <div id="consegne"></div>
+      </div>
+      <div id="colModuli">
+      <h2>Pittogrammi · 75 mm</h2>
+      <p>Trascina un modulo su una lastra. Sugli scaffali diventa un pezzo con la piega.</p>
+      <div class="scelta" id="palPitt"></div>
+      <h2>Frecce</h2>
+      <div class="scelta" id="palFrecce"></div>
+      <h2>Scritte</h2>
+      <div class="scelta" id="palSigle"></div>
+      <div class="scelta larghi" id="palScritte" style="margin-top:6px"></div>
+      <h2>Basi senza segno</h2>
+      <select id="selMotivo" aria-label="Motivo della base"></select>
+      <div class="scelta" id="palBasi"></div>
+      </div>
     </aside>
 
-    <section id="area">
-      <div id="vista3d">
-        <div id="hud">
-          <div id="titoloEsempio"></div>
-          <div id="info"></div>
-          <div id="avvisi"></div>
-        </div>
-        <div id="strumenti3d">
-          <button data-cam="iso" title="Vista 3/4">3/4</button>
-          <button data-cam="alto" title="Dall’alto">Alto</button>
-          <button data-cam="fronte" title="Di fronte">Fronte</button>
-          <button id="btnRif" class="attivo" title="Mostra/nasconde la lastra o la colonna di riferimento">Lastra</button>
-        </div>
-        <div id="barraPiega">
-          <button id="btnPlay" class="play" title="Anima (barra spaziatrice)">▶</button>
-          <div class="cursore">
-            <input type="range" id="progresso" min="0" max="1000" value="1000">
-            <div class="tacche"><span>piatto</span><span id="valProgresso">100%</span><span>piegato</span></div>
-          </div>
-          <label class="spunta"><input type="checkbox" id="chkFasi" checked> a fasi</label>
-        </div>
+    <section id="tavolo">
+      <div class="barra" id="barraChi">
+        <input type="text" id="classe" placeholder="Classe (es. 3L)" aria-label="Classe" style="min-width:0;flex:none;width:130px">
+        <input type="text" id="gruppo" placeholder="Nome del gruppo" aria-label="Nome del gruppo" style="min-width:0;flex:none;width:200px">
+        <input type="text" id="studenti" placeholder="Studenti: i quattro cognomi" aria-label="Studenti">
       </div>
-      <div id="vista2d">
-        <div class="barra2d">
-          <div class="segmenti piccoli" id="segStrumento">
-            <button data-v="sel" class="attivo" title="Seleziona e sposta (V)">↖ Sposta</button>
-            <button data-v="piega" title="Disegna una linea di piega (P)">✎ Piega</button>
-            <button data-v="base" title="Scegli la parte che resta ferma (B)">⌖ Base</button>
-          </div>
-          <label class="campo inline"><span>Aggancio</span><select id="selSnap">
-            <option value="0.5">0,5 mm</option><option value="1" selected>1 mm</option><option value="5">5 mm</option><option value="10">10 mm</option>
-          </select></label>
-          <button id="btnEstendi" title="Allunga la piega selezionata fino ai bordi del pezzo">⟷ Estendi</button>
-          <button id="btnAdatta" title="Inquadra tutto">⤢</button>
-          <span class="suggerimento" id="sugg2d">Vista dall’alto del pezzo piatto · ogni colore è una parte che si muove da sola</span>
-        </div>
-        <canvas id="tela2d"></canvas>
+      <div class="barra" id="barraFile">
+        <button id="bConsegna" class="pieno">Consegna al docente</button>
+        <button id="bSalva">Salva file</button>
+        <label class="bottone"><input type="file" id="bApri" accept=".json" hidden>Apri file</label>
+        <button id="bStampa">Stampa / PDF</button>
+        <button id="bSvuota">Svuota</button>
+        <span id="statoRete"></span>
       </div>
+      <p id="consegna"><b>CONSEGNA.</b> Una proposta per gruppo: usate le lastre blu/bianco per le macro sezioni appese in alto (qui vanno bene anche le frecce) e mettete negli scaffali i pittogrammi con la piega a 90°. Le lastre bianche si aggiungono solo se servono. Clic su «SEZIONE» per scrivere dove va la lastra.</p>
+      <div class="barra">
+        <button id="bRuota" title="Tasto R">⟳ Ruota</button>
+        <button id="bColore" title="Tasto C">◐ Colore</button>
+        <button id="bDuplica" title="Tasto D">⧉ Duplica</button>
+        <button id="bElimina" title="Tasto Canc">✕ Elimina</button>
+        <input type="text" id="testo" class="nascosto" maxlength="24" placeholder="Testo della scritta" aria-label="Testo della scritta">
+        <span style="margin-left:auto"></span>
+        <button id="bBianca150">+ Lastra bianca 150</button>
+        <button id="bBianca75">+ Lastra bianca 75</button>
+      </div>
+      <div class="barra" style="min-height:1.4em;margin-bottom:4px"><span id="msg"></span></div>
+      <div id="stampaTitolo"></div>
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="elenco"></div>
     </section>
   </main>
 
-  <!-- pannelli sovrapposti -->
-  <div id="sovrapposto" class="nascosto" role="dialog" aria-modal="true">
-    <div class="foglio">
-      <button class="chiudi" id="chiudiSovrapposto" aria-label="Chiudi">✕</button>
-      <div id="contenutoSovrapposto"></div>
-    </div>
-  </div>
+  <dialog id="dlg">
+    <form method="dialog">
+      <label>Sezione di questa lastra
+        <input id="dlgIn" list="sezioni" maxlength="40" autocomplete="off">
+      </label>
+      <datalist id="sezioni">
+        <option value="Dizionari"><option value="Letteratura"><option value="Prestiti · comodato d'uso">
+        <option value="Ricevimento (desk)"><option value="Riviste"><option value="Novità"><option value="Libro del mese">
+      </datalist>
+      <button value="ok">OK</button>
+    </form>
+  </dialog>
 
-  <div id="attesa" class="nascosto"><div class="rotella"></div><span id="attesaTesto">Calcolo…</span></div>
-
-  <script src="vendor/three.min.js"></script>
-  <script src="vendor/OrbitControls.js"></script>
-  <script src="vendor/clipper.js"></script>
-  <script src="vendor/earcut.min.js"></script>
-  <script src="js/stl.js?v=20261204e"></script>
-  <script src="js/trama.js?v=20261204e"></script>
-  <script src="js/piega.js?v=20261204e"></script>
-  <script src="js/scelti.js?v=20261204e"></script>
-  <script src="js/forme.js?v=20261204e"></script>
-  <script src="js/contenuti.js?v=20261204e"></script>
-  <script src="js/app.js?v=20261204e"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="js/scelti.js?v=20261209a"></script>
+  <script src="js/componi.js?v=20261209a"></script>
 </body>
 </html>

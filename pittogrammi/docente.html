@@ -102,7 +102,7 @@
     const { data, error } = await db.from('pittogrammi_segni').select('classe');
     if (error) return stato('Errore: ' + error.message);
     const conta = {};
-    data.forEach(r => { conta[r.classe] = (conta[r.classe] || 0) + 1; });
+    data.forEach(r => { if (/-lastre$/.test(r.classe)) return; conta[r.classe] = (conta[r.classe] || 0) + 1; });   // le proposte delle lastre hanno la loro pagina
     const sel = $('classe'), prima = sel.value;
     sel.innerHTML = '<option value="">—</option>' + Object.keys(conta).sort().map(c => `<option value="${testo(c)}">${testo(c)} (${conta[c]})</option>`).join('');
     if (prima && conta[prima]) sel.value = prima;

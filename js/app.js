@@ -916,12 +916,13 @@
 
   /* ------------------------------------------- il pittogramma scelto */
   // sulla tessera il segno ha la stessa misura con cui è stato disegnato (margine di 8 mm per lato)
-  function apriSegno(id) {
+  function apriSegno(id, forma) {
     const g = Forme.GLIFI[id];
     if (!g || !g.mm) return false;
-    S.forma = 'tessera'; S.par = { A: Math.round(g.mm + 16), glifo: id }; S.esempio = null; S.pieghe = []; S.sel = -1;
-    const es = ESEMPI.find(e => e.id === 'tessera');
-    S.trama = clona(es.trama); S.strati = 8; S.colore = es.colore; S.coloreRilievo = es.coloreRilievo;
+    forma = FORME[forma] ? forma : 'scaffale';
+    S.forma = forma; S.par = Object.assign(Forme.parametriDefault(forma), { glifo: id }); S.esempio = null; S.pieghe = []; S.sel = -1;
+    const es = ESEMPI.find(e => e.id === forma);
+    S.trama = clona(es.trama); S.strati = es.strati; S.colore = es.colore; S.coloreRilievo = es.coloreRilievo;
     aggiornaPannello(); V2.adattata = false; ricalcolaSubito(3, true);
     return true;
   }
@@ -969,7 +970,9 @@
   /* ------------------------------------------------------------- eventi */
   function collega() {
     $('selForma').addEventListener('change', () => {
+      const segno = S.par.glifo;
       S.forma = $('selForma').value; S.par = Forme.parametriDefault(S.forma); S.esempio = null; S.pieghe = []; S.sel = -1;
+      if (segno) S.par.glifo = segno;
       renderParametri(); V2.adattata = false; ricalcolaSubito(3, true);
     });
     const tramaInput = (id, k, liv) => $(id).addEventListener('change', () => {
@@ -1056,7 +1059,9 @@
   ridimensiona();
   // si parte dal primo dei pittogrammi scelti dalla classe, sulla sua tessera
   S.progresso = 1;
-  if (!apriSegno(Forme.glifoIniziale())) caricaEsempio('tessera', { progresso: 1 });
+  // dalla pagina delle lastre: piega.html#scaffale=c13 (oppure #tessera=c13)
+  const daLastre = /^#(scaffale|tessera)=(\w+)$/.exec(location.hash);
+  if (!(daLastre && apriSegno(daLastre[2], daLastre[1])) && !apriSegno(Forme.glifoIniziale())) caricaEsempio('scaffale', { progresso: 1 });
   if (location.hash === '#esempi') apriScheda('esempi');      // dalla pagina di disegno
   requestAnimationFrame(ciclo);
   window.PIEGA = { S, caricaEsempio, apriSegno, inquadra };

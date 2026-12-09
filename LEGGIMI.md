@@ -57,3 +57,11 @@ Per rigenerarli dopo una modifica alle forme: `node tools/esporta-esempi.js`.
 ## Note e limiti
 - La simulazione è geometrica: la lunghezza della trama si conserva lungo la curva, ma non calcola il ritorno elastico né le collisioni tra parti.
 - Il peso indicato è stimato per il PLA (1,24 g/cm³).
+
+
+## Ultima lezione: la proposta del gruppo (dicembre 2026)
+
+- `index.html` — **Componi le lastre**: le lastre da 600 mm (3 blu/bianco sempre, le bianche si aggiungono solo se servono), i moduli da 75 mm da trascinare, ruotare (R), invertire di colore (C), duplicare (D), eliminare. Classe, nome del gruppo e studenti; «Consegna al docente» salva in rete nella stessa tabella dei pittogrammi, nella classe `<codice>-lastre`.
+- `docente.html` (= `index.html#docente`) — l'elenco delle consegne: classe, gruppo, studenti; un clic apre la proposta.
+- `piega.html` — PIEGA ridotta a due forme piene: il pezzo da scaffale (pittogramma 75 mm + piega a 90° + aletta) e la tessera. Si apre anche da `piega.html#scaffale=c13`.
+- Codice: `js/componi.js`.
