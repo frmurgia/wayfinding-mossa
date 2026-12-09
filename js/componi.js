@@ -80,8 +80,8 @@
       if (m.ref !== 'liscia') s += motivo(m, w, h);
     } else if (m.t === 'scritta') {
       const tx = (m.testo || '').toUpperCase(), n = Math.max(tx.length, 1);
-      const f = Math.min(h * 0.5, (w - 10) / (n * 0.62));
-      s += `<text x="${w / 2}" y="${h / 2}" font-size="${f.toFixed(1)}" font-weight="700" fill="${fg}"${fg === PLA ? ` stroke="${BORDO}" stroke-width=".7" paint-order="stroke" stroke-linejoin="round"` : ''} text-anchor="middle" dominant-baseline="central">${esc(tx)}</text>`;
+      const f = Math.min(h * 0.5, (w - 10) / (n * 0.76));        // Lexend SemiBold, il font della scritta «Biblioteca»
+      s += `<text class="scr" x="${w / 2}" y="${h / 2}" font-size="${f.toFixed(1)}" font-weight="600" fill="${fg}"${fg === PLA ? ` stroke="${BORDO}" stroke-width=".7" paint-order="stroke" stroke-linejoin="round"` : ''} text-anchor="middle" dominant-baseline="central">${esc(tx)}</text>`;
     }
     return s;
   }
