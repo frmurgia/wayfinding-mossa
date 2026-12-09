@@ -29,7 +29,7 @@
       { id: 'b3', nome: 'LASTRA 3 · blu/bianco 75 × 600', h: 75, col: 'blu' }
     ];
     S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco madreperla ${b.h} × 600`, h: b.h, col: 'bianco' }));
-    z.push({ id: 'sc', nome: 'NEGLI SCAFFALI · pezzi pieni: pittogramma + piega a 90° + aletta', h: SCAFF * 2, col: 'scaffali' });
+    z.push({ id: 'sc', nome: 'NEGLI SCAFFALI · solo stampa 3D: incastro per il pittogramma + piega a 90° + aletta', h: SCAFF * 2, col: 'scaffali' });
     let y = 4;
     for (const q of z) { y += 20; q.y0 = y; y += q.h + 8; }
     z.alt = y + 4;
@@ -89,7 +89,7 @@
       `<rect x="${b}" y="${b}" width="${w - 2 * b}" height="${h - 2 * b}" fill="url(#${id})"/>`;
   }
   function scaffale(m) {                               // pittogramma in piedi, sotto la piega e l'aletta che va sul ripiano
-    const fg = m.inv ? BIANCO : PLA, bg = m.inv ? PLA : BIANCO, t = tracciato(m.ref);
+    const fg = BLU, bg = BIANCO, t = tracciato(m.ref);   // solo stampa 3D: base bianca, segno blu a incastro
     return `<rect width="75" height="${SCAFF}" fill="${bg}" stroke="${BLU}" stroke-width=".6"/>` +
       `<path d="${t.d}" transform="translate(9 9) scale(5.7)" ${linea(fg, t.w)}/>` +
       `<path d="M0 76H75M0 82H75" stroke="${fg}" stroke-width=".5" stroke-dasharray="3 2" fill="none"/>` +
@@ -227,7 +227,7 @@
   function aggiornaBarra() {
     const m = scelto();
     for (const id of ['bRuota', 'bColore', 'bDuplica', 'bElimina']) $(id).disabled = !m;
-    if (m && m.z === 'sc') $('bRuota').disabled = true;
+    if (m && m.z === 'sc') $('bRuota').disabled = $('bColore').disabled = true;
     const t = $('testo'), mostra = !!m && m.t === 'scritta';
     t.classList.toggle('nascosto', !mostra);
     if (mostra && document.activeElement !== t) t.value = m.testo || '';
@@ -247,7 +247,7 @@
     if (err) { [m.rot, m.x, m.y] = prima; dici('Ruotato non ci sta: ' + err); }
     salva(); disegna();
   }
-  function colore() { const m = scelto(); if (!m) return; m.inv = !m.inv; salva(); disegna(); }
+  function colore() { const m = scelto(); if (!m || m.z === 'sc') return; m.inv = !m.inv; salva(); disegna(); }
   function elimina() { const m = scelto(); if (!m) return; S.moduli = S.moduli.filter(o => o !== m); sel = null; salva(); disegna(); }
   function duplica() {
     const m = scelto(); if (!m) return;
@@ -282,7 +282,7 @@
   const sigla = (nome) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   function voce(m) {
     const col = m.inv ? 'base in plastica riciclata, segno bianco' : 'base bianca, segno in plastica riciclata';
-    if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · ${col}`, `<a href="piega.html#scaffale=${m.ref}">apri in 3D e scarica l’STL</a>`];
+    if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · stampa 3D: base bianca con l’incastro + segno blu`, `<a href="piega.html#scaffale=${m.ref}">apri in 3D e scarica l’STL</a>`];
     if (m.t === 'pitt') { const f = sigla(tracciato(m.ref).nome); return [`Pittogramma 75 × 75 · ${tracciato(m.ref).nome} · ${col}`, /^bib_/.test(m.ref) ? 'da preparare' : `${f}_base-sede.stl + ${f}_segno.stl`]; }
     if (m.t === 'freccia') return [`Freccia ${m.ref} · base ${m.lato} × ${m.lato} · ${col}`, `base-${m.lato}x${m.lato}-sede-freccia-${m.ref}.stl + freccia-${m.lato === 75 ? 50 : 100}mm.stl`];
     if (m.t === 'base') return [`Tessera ${m.ref === 'liscia' ? 'liscia' : 'con motivo cavo a ' + m.ref} ${num(m.w)} × ${num(m.h)} · ${m.inv ? 'plastica riciclata' : 'bianca'}`, m.ref === 'liscia' ? `base-liscia_${m.w}x${m.h}.stl` : `da preparare: passo ${num(m.passo)}, vuoto ${num(m.vuoto)}, angolo ${m.ang}°`];

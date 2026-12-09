@@ -923,6 +923,7 @@
     S.forma = forma; S.par = Object.assign(Forme.parametriDefault(forma), { glifo: id }); S.esempio = null; S.pieghe = []; S.sel = -1;
     const es = ESEMPI.find(e => e.id === forma);
     S.trama = clona(es.trama); S.strati = es.strati; S.colore = es.colore; S.coloreRilievo = es.coloreRilievo;
+    S.pittogramma = forma === 'scaffale' ? 'separato' : 'rilievo';     // il pezzo da scaffale ha il segno stampato a parte, a incastro
     aggiornaPannello(); V2.adattata = false; ricalcolaSubito(3, true);
     return true;
   }
