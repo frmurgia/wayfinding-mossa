@@ -8,7 +8,8 @@
   const SEGNI = (window.SEGNI_SCELTI || []).filter(s => /BIBLIOTECA|SILENZIO/.test(s.nome)).concat(window.SEGNI_BIBLIOTECA || []);
   const P = 37.5, LW = 600, SCAFF = 115;            // passo della griglia, lunghezza lastra, pezzo da scaffale (75 + aletta 40)
   const BLU = '#2f49d1', BIANCO = '#ffffff', GIALLO = '#f2b600';
-  const MOTIVI = ['liscia', 'righe', 'rombi', 'puntini', 'onde'];
+  const PLA = 'url(#plastica)';                     // la plastica riciclata blu/bianco, al posto del blu pieno
+  const MOTIVI = ['righe', 'rombi', 'puntini', 'onde', 'liscia'];
   const FORMATI = [[37.5, 37.5], [75, 37.5], [75, 75], [150, 75], [225, 75], [150, 150]];
   const CHIAVE = 'biblioteca-proposta-v1';
   const $ = (id) => document.getElementById(id);
@@ -27,7 +28,7 @@
       { id: 'b2', nome: 'LASTRA 2 · blu/bianco 150 × 600', h: 150, col: 'blu' },
       { id: 'b3', nome: 'LASTRA 3 · blu/bianco 75 × 600', h: 75, col: 'blu' }
     ];
-    S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco ${b.h} × 600`, h: b.h, col: 'bianco' }));
+    S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco madreperla ${b.h} × 600`, h: b.h, col: 'bianco' }));
     z.push({ id: 'sc', nome: 'NEGLI SCAFFALI · pezzi pieni: pittogramma + piega a 90° + aletta', h: SCAFF * 2, col: 'scaffali' });
     let y = 4;
     for (const q of z) { y += 20; q.y0 = y; y += q.h + 8; }
@@ -58,7 +59,7 @@
     return m.rot % 2 ? [h, w] : [w, h];
   }
   function contenuto(m) {
-    const [w, h] = lati(m), fg = m.inv ? BIANCO : BLU, bg = m.inv ? BLU : BIANCO;
+    const [w, h] = lati(m), fg = m.inv ? BIANCO : PLA, bg = m.inv ? PLA : BIANCO;
     let s = `<rect width="${w}" height="${h}" fill="${bg}" stroke="${BLU}" stroke-width=".6"/>`;
     if (m.t === 'pitt') {
       const t = tracciato(m.ref);
@@ -66,7 +67,7 @@
     } else if (m.t === 'freccia') {
       s += `<path d="M-5 0H5M1.6 -3.4L5 0L1.6 3.4" transform="translate(${w / 2} ${h / 2}) scale(${w / 15})${m.ref === 'diagonale' ? ' rotate(-45)' : ''}" ${linea(fg, 1.1)}/>`;
     } else if (m.t === 'base') {
-      if (m.ref !== 'liscia') s += `<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" fill="url(#mot-${m.ref}-${m.inv ? 1 : 0})"/>`;
+      if (m.ref !== 'liscia') s += motivo(m, w, h);
     } else if (m.t === 'scritta') {
       const tx = (m.testo || '').toUpperCase(), n = Math.max(tx.length, 1);
       const f = Math.min(h * 0.5, (w - 10) / (n * 0.62));
@@ -74,8 +75,21 @@
     }
     return s;
   }
+  // il motivo cavo di una tessera: tipo, passo, vuoto e angolo li sceglie il gruppo
+  let nMot = 0;
+  function motivo(m, w, h) {
+    const p = Math.max(3, Math.min(+m.passo || 7.5, 30)), v = Math.max(0.6, Math.min(+m.vuoto || 2.4, p - 1)), c = m.inv ? BIANCO : PLA, id = 'mp' + (nMot++);
+    const f = { righe: [p, `<path d="M0 ${p / 2}H${p}" stroke="${c}" stroke-width="${v}"/>`],
+      rombi: [p, `<path d="M${p / 2} ${p / 2 - v / 2}L${p / 2 + v / 2} ${p / 2}L${p / 2} ${p / 2 + v / 2}L${p / 2 - v / 2} ${p / 2}Z" fill="${c}"/>`],
+      puntini: [p, `<circle cx="${p / 2}" cy="${p / 2}" r="${v / 2}" fill="${c}"/>`],
+      onde: [2 * p, `<path d="M0 ${p / 2}Q${p / 2} ${p / 2 - p * 0.7} ${p} ${p / 2}T${2 * p} ${p / 2}" fill="none" stroke="${c}" stroke-width="${v}"/>`] }[m.ref];
+    if (!f) return '';
+    const b = 3.75;
+    return `<pattern id="${id}" width="${f[0]}" height="${p}" patternUnits="userSpaceOnUse" patternTransform="translate(${w / 2} ${h / 2}) rotate(${+m.ang || 0})">${f[1]}</pattern>` +
+      `<rect x="${b}" y="${b}" width="${w - 2 * b}" height="${h - 2 * b}" fill="url(#${id})"/>`;
+  }
   function scaffale(m) {                               // pittogramma in piedi, sotto la piega e l'aletta che va sul ripiano
-    const fg = m.inv ? BIANCO : BLU, bg = m.inv ? BLU : BIANCO, t = tracciato(m.ref);
+    const fg = m.inv ? BIANCO : PLA, bg = m.inv ? PLA : BIANCO, t = tracciato(m.ref);
     return `<rect width="75" height="${SCAFF}" fill="${bg}" stroke="${BLU}" stroke-width=".6"/>` +
       `<path d="${t.d}" transform="translate(9 9) scale(5.7)" ${linea(fg, t.w)}/>` +
       `<path d="M0 76H75M0 82H75" stroke="${fg}" stroke-width=".5" stroke-dasharray="3 2" fill="none"/>` +
@@ -102,7 +116,7 @@
         s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end">SEZIONE: <tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
         if (z.col === 'bianco') s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="8" font-weight="700" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
       }
-      const fondo = z.col === 'blu' ? BLU : z.col === 'bianco' ? BIANCO : '#eef0fb';
+      const fondo = z.col === 'blu' ? PLA : z.col === 'bianco' ? 'url(#perla)' : '#eef0fb';
       s += `<rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="${fondo}" stroke="${BLU}" stroke-width=".8"${z.col === 'scaffali' ? ' stroke-dasharray="4 3"' : ''}/>`;
       const g = z.col === 'blu' ? 'rgba(255,255,255,.28)' : 'rgba(47,73,209,.25)';
       const py = z.id === 'sc' ? SCAFF : 75;
@@ -217,6 +231,9 @@
     const t = $('testo'), mostra = !!m && m.t === 'scritta';
     t.classList.toggle('nascosto', !mostra);
     if (mostra && document.activeElement !== t) t.value = m.testo || '';
+    const b = !!m && m.t === 'base';
+    $('motCtl').classList.toggle('nascosto', !b);
+    if (b) { $('mTipo').value = m.ref; for (const [id, k] of [['mPasso', 'passo'], ['mVuoto', 'vuoto'], ['mAng', 'ang']]) if (document.activeElement !== $(id)) $(id).value = m[k]; }
     $('bBianca150').disabled = S.bianche.filter(b => b.h === 150).length >= 2;
     $('bBianca75').disabled = S.bianche.filter(b => b.h === 75).length >= 2;
   }
@@ -264,11 +281,11 @@
   /* ---------------------------------------------------------- elenco pezzi */
   const sigla = (nome) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   function voce(m) {
-    const col = m.inv ? 'base blu, segno bianco' : 'base bianca, segno blu';
+    const col = m.inv ? 'base in plastica riciclata, segno bianco' : 'base bianca, segno in plastica riciclata';
     if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · ${col}`, `<a href="piega.html#scaffale=${m.ref}">apri in 3D e scarica l’STL</a>`];
     if (m.t === 'pitt') { const f = sigla(tracciato(m.ref).nome); return [`Pittogramma 75 × 75 · ${tracciato(m.ref).nome} · ${col}`, /^bib_/.test(m.ref) ? 'da preparare' : `${f}_base-sede.stl + ${f}_segno.stl`]; }
     if (m.t === 'freccia') return [`Freccia ${m.ref} · base ${m.lato} × ${m.lato} · ${col}`, `base-${m.lato}x${m.lato}-sede-freccia-${m.ref}.stl + freccia-${m.lato === 75 ? 50 : 100}mm.stl`];
-    if (m.t === 'base') return [`Base ${m.ref} ${num(m.w)} × ${num(m.h)} · ${m.inv ? 'blu' : 'bianca'}`, `base-${m.ref}_${m.w}x${m.h}.stl`];
+    if (m.t === 'base') return [`Tessera ${m.ref === 'liscia' ? 'liscia' : 'con motivo cavo a ' + m.ref} ${num(m.w)} × ${num(m.h)} · ${m.inv ? 'plastica riciclata' : 'bianca'}`, m.ref === 'liscia' ? `base-liscia_${m.w}x${m.h}.stl` : `da preparare: passo ${num(m.passo)}, vuoto ${num(m.vuoto)}, angolo ${m.ang}°`];
     return [`Scritta «${(m.testo || '').toUpperCase()}» ${m.w} × ${m.h} · ${col}`, 'da preparare'];
   }
   function elenco() {
@@ -303,6 +320,7 @@
       if (m.t === 'pitt' && !SEGNI.find(s => s.id === c.ref)) continue;
       if (m.t === 'freccia') c.lato = m.lato === 150 ? 150 : 75;
       if (m.t === 'base' || m.t === 'scritta') { c.w = +m.w || 75; c.h = +m.h || 75; }
+      if (m.t === 'base') { c.passo = +m.passo || 7.5; c.vuoto = +m.vuoto || 2.4; c.ang = +m.ang || 0; }
       if (m.t === 'scritta') c.testo = String(m.testo || '');
       if (!libero(c, zona(c.z), c.x, c.y)) S.moduli.push(c);
     }
@@ -335,7 +353,7 @@
     const c = sigla(S.classe);
     if (!c) return diciRete('Scrivete la classe.');
     if (!S.gruppo.trim()) return diciRete('Scrivete il nome del gruppo.');
-    if (!S.studenti.trim()) return diciRete('Scrivete i nomi degli studenti.');
+    if (S.studenti.trim().split(/\s+/).length < 2) return diciRete('Scrivete nome e cognome di ogni studente.');
     if (!rete()) return diciRete('Senza internet: usate «Salva file».');
     if (!S.rid) S.rid = nuovoId();
     salva(); diciRete('Invio…');
@@ -387,23 +405,39 @@
     disegna(); leggiClassi();
   }
 
+  /* ------------------------------------------------ la plastica riciclata */
+  // un riquadro che si ripete: fondo blu con venature e scaglie più chiare e bianche, come le lastre blu/bianco
+  function plastica(perla) {
+    const W = 900, H = 450, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    let seme = 20261209;
+    const caso = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296; };
+    g.fillStyle = '#dde5f1'; g.fillRect(0, 0, W, H);       // fondo bianco-azzurro, sopra le macchie blu
+    const macchia = (x, y, rx, ry, a, col) => {
+      for (const dx of [-W, 0, W]) for (const dy of [-H, 0, H]) { g.beginPath(); g.ellipse(x + dx, y + dy, rx, ry, a, 0, 6.2832); g.fillStyle = col; g.fill(); }
+    };
+    if (perla) {                                          // le lastre bianche: madreperla
+      g.fillStyle = '#f1efe8'; g.fillRect(0, 0, W, H);
+      const toni = ['rgba(255,214,228,.30)', 'rgba(196,222,246,.34)', 'rgba(255,255,255,.65)', 'rgba(214,236,214,.26)', 'rgba(232,214,246,.26)', 'rgba(255,240,205,.30)'];
+      for (let i = 0; i < 420; i++) macchia(caso() * W, caso() * H, 25 + caso() * 90, 5 + caso() * 16, -0.25 + (caso() - 0.5) * 0.8, toni[i % 6]);
+      return c.toDataURL('image/jpeg', 0.85);
+    }
+    const blu = ['rgba(24,72,190,.85)', 'rgba(36,92,214,.8)', 'rgba(70,120,225,.7)', 'rgba(16,52,160,.8)'];
+    for (let i = 0; i < 140; i++) macchia(caso() * W, caso() * H, 30 + caso() * 80, 8 + caso() * 20, -0.25 + (caso() - 0.5) * 0.5, 'rgba(120,155,225,.28)');
+    for (let i = 0; i < 620; i++) macchia(caso() * W, caso() * H, 6 + caso() * 22, 2.5 + caso() * 7, -0.25 + (caso() - 0.5) * 0.7, blu[i % 4]);
+    for (let i = 0; i < 260; i++) macchia(caso() * W, caso() * H, 4 + caso() * 16, 1.5 + caso() * 4, -0.25 + (caso() - 0.5) * 0.7, `rgba(240,245,252,${(0.5 + caso() * 0.4).toFixed(2)})`);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+
   /* ------------------------------------------------------------ tavolozza */
   const PAL = [];
   function pezzo(m, nome) {
     const [w, h] = lati(m), k = PAL.push(m) - 1;
-    return `<div class="pezzo" data-k="${k}" title="${esc(nome)}"><svg viewBox="-1 -1 ${w + 2} ${h + 2}" style="height:${Math.max(14, Math.round(44 * h / 75))}px">${contenuto(m)}</svg><small>${esc(nome)}</small></div>`;
+    return `<div class="pezzo" data-k="${k}" title="${esc(nome)}"><svg viewBox="-1 -1 ${w + 2} ${h + 2}" style="height:${Math.max(14, Math.round(44 * h / 75))}px">${contenuto(m).split(PLA).join(BLU)}</svg><small>${esc(nome)}</small></div>`;
   }
   function tavolozza() {
-    let d = '';
-    MOTIVI.slice(1).forEach(mo => [0, 1].forEach(i => {
-      const c = i ? BIANCO : BLU, o = 'opacity=".45"';
-      const p = { righe: [6, 6, `<path d="M0 3H6" stroke="${c}" stroke-width=".8" ${o}/>`],
-        rombi: [8, 8, `<path d="M0 4L4 0L8 4L4 8Z" fill="none" stroke="${c}" stroke-width=".6" ${o}/>`],
-        puntini: [6, 6, `<circle cx="3" cy="3" r="1" fill="${c}" ${o}/>`],
-        onde: [12, 6, `<path d="M0 3Q3 0 6 3T12 3" fill="none" stroke="${c}" stroke-width=".8" ${o}/>`] }[mo];
-      d += `<pattern id="mot-${mo}-${i}" width="${p[0]}" height="${p[1]}" patternUnits="userSpaceOnUse">${p[2]}</pattern>`;
-    }));
-    $('motivi').innerHTML = d;
+    const d = '';
+    $('motivi').innerHTML = d + `<pattern id="plastica" width="300" height="150" patternUnits="userSpaceOnUse"><image href="${plastica()}" width="300" height="150" preserveAspectRatio="none"/></pattern><pattern id="perla" width="300" height="150" patternUnits="userSpaceOnUse"><image href="${plastica(true)}" width="300" height="150" preserveAspectRatio="none"/></pattern>`;
     const nuovo = (o) => Object.assign({ rot: 0, inv: false }, o);
     $('palPitt').innerHTML = SEGNI.map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('');
     $('palFrecce').innerHTML = [75, 150].map(l => ['dritta', 'diagonale'].map(r => pezzo(nuovo({ t: 'freccia', ref: r, lato: l }), `${r} ${l}`)).join('')).join('');
@@ -415,8 +449,8 @@
   let primaBase = -1;
   function basi() {
     if (primaBase < 0) primaBase = PAL.length; else PAL.length = primaBase;
-    const mo = $('selMotivo').value || 'liscia';
-    $('palBasi').innerHTML = FORMATI.map(([w, h]) => pezzo({ t: 'base', ref: mo, w, h, rot: 0, inv: false }, `${num(w)} × ${num(h)}`)).join('');
+    const mo = $('selMotivo').value || MOTIVI[0];
+    $('palBasi').innerHTML = FORMATI.map(([w, h]) => pezzo({ t: 'base', ref: mo, w, h, rot: 0, inv: false, passo: 7.5, vuoto: 2.4, ang: 0 }, `${num(w)} × ${num(h)}`)).join('');
   }
   $('moduli').addEventListener('pointerdown', (e) => {
     const el = e.target.closest('.pezzo'); if (!el || e.button) return;
@@ -440,6 +474,12 @@
     e.target.value = '';
   });
   for (const k of ['classe', 'gruppo', 'studenti']) $(k).addEventListener('input', () => { S[k] = $(k).value; salva(); intestazione(); });
+  $('mTipo').innerHTML = MOTIVI.map(m => `<option value="${m}">${m}</option>`).join('');
+  $('mTipo').addEventListener('change', () => { const m = scelto(); if (m && m.t === 'base') { m.ref = $('mTipo').value; salva(); disegna(); } });
+  for (const [id, k] of [['mPasso', 'passo'], ['mVuoto', 'vuoto'], ['mAng', 'ang']]) $(id).addEventListener('input', () => {
+    const m = scelto(), v = parseFloat($(id).value.replace(',', '.'));
+    if (m && m.t === 'base' && isFinite(v)) { m[k] = v; salva(); disegna(); }
+  });
   $('testo').addEventListener('input', () => { const m = scelto(); if (m && m.t === 'scritta') { m.testo = $('testo').value; salva(); disegna(); } });
   window.addEventListener('keydown', (e) => {
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || $('dlg').open) return;

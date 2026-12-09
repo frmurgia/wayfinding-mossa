@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Biblioteca — componi le lastre</title>
   <meta name="description" content="La proposta del gruppo per la segnaletica della biblioteca: lastre, pittogrammi, frecce. IT Lorenzo Mossa, Oristano.">
-  <link rel="stylesheet" href="css/stile.css?v=20261209b">
+  <link rel="stylesheet" href="css/stile.css?v=20261209f">
   <style>
     #comp { flex: 1; display: flex; min-height: 0; user-select: none; -webkit-user-select: none; }
     #comp input { user-select: text; -webkit-user-select: text; }
@@ -29,6 +29,9 @@
     .barra button.pieno { background: var(--blu); color: #fff; }
     .barra input[type=text] { text-transform: none; font-weight: 400; min-width: 260px; flex: 1; }
     #testo { max-width: 200px; min-width: 0 !important; flex: none !important; }
+    #motCtl { display: flex; gap: 8px; align-items: center; font-weight: 700; text-transform: uppercase; }
+    #motCtl select, #motCtl input { width: 76px; padding: 5px; border: 1.5px solid var(--blu); background: #fff; font-weight: 400; }
+    #motCtl select { width: 100px; }
     #msg { color: var(--rosso); font-weight: 700; }
     #consegna { margin: 0 0 10px; line-height: 1.5; max-width: 900px; }
     #svg { display: block; width: 100%; max-width: 1250px; background: #fff; border: 1.5px solid var(--blu); user-select: none; -webkit-user-select: none; }
@@ -88,7 +91,8 @@
       <h2>Scritte</h2>
       <div class="scelta" id="palSigle"></div>
       <div class="scelta larghi" id="palScritte" style="margin-top:6px"></div>
-      <h2>Basi senza segno</h2>
+      <h2>Tessere con motivo cavo</h2>
+      <p>Mettine una sulla lastra, poi cambia motivo, passo, vuoto e angolo.</p>
       <select id="selMotivo" aria-label="Motivo della base"></select>
       <div class="scelta" id="palBasi"></div>
       </div>
@@ -98,7 +102,7 @@
       <div class="barra" id="barraChi">
         <input type="text" id="classe" placeholder="Classe (es. 3L)" aria-label="Classe" style="min-width:0;flex:none;width:130px">
         <input type="text" id="gruppo" placeholder="Nome del gruppo" aria-label="Nome del gruppo" style="min-width:0;flex:none;width:200px">
-        <input type="text" id="studenti" placeholder="Studenti: i quattro cognomi" aria-label="Studenti">
+        <input type="text" id="studenti" placeholder="Studenti: nome e cognome di ognuno, separati da virgola" aria-label="Studenti">
       </div>
       <div class="barra" id="barraFile">
         <button id="bConsegna" class="pieno">Consegna al docente</button>
@@ -115,6 +119,12 @@
         <button id="bDuplica" title="Tasto D">⧉ Duplica</button>
         <button id="bElimina" title="Tasto Canc">✕ Elimina</button>
         <input type="text" id="testo" class="nascosto" maxlength="24" placeholder="Testo della scritta" aria-label="Testo della scritta">
+        <span id="motCtl" class="nascosto">
+          <label>Motivo <select id="mTipo"></select></label>
+          <label>Passo <input type="number" id="mPasso" min="3" max="30" step="0.5"></label>
+          <label>Vuoto <input type="number" id="mVuoto" min="0.6" max="29" step="0.2"></label>
+          <label>Angolo <input type="number" id="mAng" min="-90" max="90" step="15"></label>
+        </span>
         <span style="margin-left:auto"></span>
         <button id="bBianca150">+ Lastra bianca 150</button>
         <button id="bBianca75">+ Lastra bianca 75</button>
@@ -140,8 +150,8 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="js/scelti.js?v=20261209b"></script>
-  <script src="js/biblioteca.js?v=20261209b"></script>
-  <script src="js/componi.js?v=20261209b"></script>
+  <script src="js/scelti.js?v=20261209f"></script>
+  <script src="js/biblioteca.js?v=20261209f"></script>
+  <script src="js/componi.js?v=20261209f"></script>
 </body>
 </html>
