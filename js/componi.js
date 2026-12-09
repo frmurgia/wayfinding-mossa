@@ -342,18 +342,12 @@
     return [`Scritta «${(m.testo || '').toUpperCase()}» ${m.w} × ${m.h} · ${col}`, 'da preparare'];
   }
   function elenco() {
-    const tot = new Map();
-    for (const m of S.moduli) { const [a, b] = voce(m), k = a + '|' + b; tot.set(k, { a, b, n: (tot.get(k) || { n: 0 }).n + 1 }); }
-    const righe = [...tot.values()].sort((p, q) => p.a.localeCompare(q.a));
     const sez = TUTTE.map(z => {
       const n = S.moduli.filter(m => m.z === z.id).length;
       return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(S.sezioni[z.id] || '—')}</td></tr>`;
     }).join('');
     $('elenco').innerHTML =
-      `<h2>LE PARTI DELLA PROPOSTA</h2><table><tr><th>Moduli</th><th>Parte</th><th>Sezione o luogo</th></tr>${sez}</table>` +
-      `<h2 style="margin-top:14px">I PEZZI DA STAMPARE</h2>` +
-      (righe.length ? `<table><tr><th>N.</th><th>Pezzo</th><th>File</th></tr>${righe.map(r => `<tr><td>${r.n}</td><td>${esc(r.a)}</td><td>${r.b.startsWith('<a') ? r.b : esc(r.b)}</td></tr>`).join('')}</table>`
-        : '<p>Ancora nessun modulo: trascinane uno dalla colonna a sinistra.</p>');
+      `<h2>LE PARTI DELLA PROPOSTA</h2><table><tr><th>Moduli</th><th>Parte</th><th>Sezione o luogo</th></tr>${sez}</table>`;
     intestazione();
   }
 
