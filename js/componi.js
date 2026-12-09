@@ -19,11 +19,12 @@
   const num = (v) => String(v).replace('.', ',');
   const svg = $('svg');
 
-  const vuoto = () => ({ classe: '', gruppo: '', studenti: '', rid: '', bianche: [], sezioni: {}, moduli: [], pannello: null, altezza: 300, n: 1 });
+  const vuoto = () => ({ classe: '', gruppo: '', studenti: '', rid: '', bianche: [], sezioni: {}, moduli: [], pannelli: [{ id: 'sw', h: 300, pos: null }], n: 1 });
+  const eP = (zid) => /^sw/.test(zid || '');             // i pannelli della scuola: sw, sw2, sw3…
   let DOCENTE = location.hash === '#docente';
   const PAGINE = { lastre: '1 · Biblioteca: lastre', scuola: '3 · Scuola' };      // la parte 2, il pezzo da scaffale in 3D, è piega.html
   let PAG = PAGINE[location.hash.slice(1)] ? location.hash.slice(1) : 'lastre';
-  const paginaDi = (zid) => zid === 'sc' ? 'scaffali' : zid === 'sw' || zid === 'mp' ? 'scuola' : 'lastre';
+  const paginaDi = (zid) => zid === 'sc' ? 'scaffali' : eP(zid) || zid === 'mp' ? 'scuola' : 'lastre';
   let S = vuoto(), sel = null, drag = null, ZONE = [], TUTTE = [];
 
   /* ---------------------------------------------------------------- zone */
@@ -34,8 +35,8 @@
       { id: 'b3', nome: 'LASTRA 3 · blu/bianco 75 × 600', h: 75, col: 'blu' }
     ];
     S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco madreperla ${b.h} × 600`, h: b.h, col: 'bianco' }));
-    z.push({ id: 'sw', nome: `IL PANNELLO PER LA SCUOLA · 600 × ${PH()}`, h: PH(), col: 'libero' });
-    z.push({ id: 'mp', nome: 'DOVE VA IL PANNELLO · pianta del piano della biblioteca', h: 262, col: 'pianta' });
+    S.pannelli.forEach((q, i) => z.push({ id: q.id, nome: `PANNELLO ${i + 1} · 600 × ${q.h}`, h: q.h, col: 'libero', pann: i + 1 }));
+    z.push({ id: 'mp', nome: 'DOVE VANNO I PANNELLI · pianta del piano della biblioteca', h: 262, col: 'pianta' });
     TUTTE = z;
     const v = z.filter(q => paginaDi(q.id) === PAG);       // si disegna solo la pagina aperta
     let y = 4;
@@ -60,7 +61,7 @@
   const BORDO = '#16307f';
   const cavo = (attr, fg, w, scala) => (fg === PLA ? `<path ${attr} ${linea(BORDO, w + 1.1 / scala)}/>` : '') + `<path ${attr} ${linea(fg, w)}/>`;
   /* la pianta del piano (ridisegnata dalla planimetria esposta a scuola): stanze in punti della foto, poi in scala */
-  const KM = 0.12, PW = 600, PH = () => (S && S.altezza) || 300;                  // il pannello in miniatura sulla pianta
+  const KM = 0.12, PW = 600; let attivo = null;                           // il pannello in miniatura sulla pianta
   const STANZE = [
     [137, 208, 297, 345, 'BIBLIOTECA'], [297, 208, 405, 345, 'AULA 63'], [410, 222, 508, 328, 'WC'],
     [508, 288, 626, 375, 'AULA 10'], [626, 288, 742, 375, 'AULA 12'], [742, 288, 860, 375, 'AULA 14'],
@@ -82,17 +83,23 @@
     for (const [x, y, n] of SCRITTE_PIANTA) s += `<text x="${X(x)}" y="${Y(y)}" font-size="3.6" fill="${BLU}" opacity=".6" text-anchor="middle">${n}</text>`;
     return s;
   }
-  function mini(z) {                                    // il pannello composto, piccolo, nel punto scelto sulla pianta
-    const p = S.pannello;
-    if (!p) return `<text x="${LW / 2}" y="${z.y0 + z.h - 8}" font-size="7" font-weight="700" fill="${BLU}" text-anchor="middle">Clic sulla pianta per piazzare il pannello, poi trascinalo.</text>`;
-    const dentro = S.moduli.filter(m => m.z === 'sw').map(m => gModulo(m, m.x, m.y, 'sw', '')).join('').split('class="mod ').join('class="');
-    return `<g class="mini" transform="translate(${p.x} ${z.y0 + p.y})" style="cursor:grab"><rect x="-1.5" y="-1.5" width="${PW * KM + 3}" height="${PH() * KM + 3}" fill="${GIALLO}"/>` +
-      `<g transform="scale(${KM})"><rect width="${PW}" height="${PH()}" fill="#fff" stroke="${BLU}" stroke-width="6"/>${dentro}</g></g>`;
+  function mini(z) {                                    // i pannelli composti, piccoli, nei punti scelti sulla pianta
+    let g = '';
+    S.pannelli.forEach((q, i) => {
+      if (!q.pos) return;
+      const dentro = S.moduli.filter(m => m.z === q.id).map(m => gModulo(m, m.x, m.y, q.id, '')).join('').split('class="mod ').join('class="');
+      g += `<g class="mini" data-p="${q.id}" transform="translate(${q.pos.x} ${z.y0 + q.pos.y})" style="cursor:grab"><rect x="-1.5" y="-1.5" width="${PW * KM + 3}" height="${q.h * KM + 3}" fill="${GIALLO}"/>` +
+        `<g transform="scale(${KM})"><rect width="${PW}" height="${q.h}" fill="#fff" stroke="${BLU}" stroke-width="6"/>${dentro}</g>` +
+        `<circle cx="-1.5" cy="-1.5" r="5" fill="${BLU}"/><text x="-1.5" y="1" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">${i + 1}</text></g>`;
+    });
+    const manca = S.pannelli.findIndex(q => !q.pos);
+    if (manca >= 0 && !DOCENTE) g += `<text x="${LW / 2}" y="${z.y0 + z.h - 8}" font-size="7" font-weight="700" fill="${BLU}" text-anchor="middle">Clic sulla pianta per piazzare il pannello ${manca + 1}. I pannelli già piazzati si trascinano.</text>`;
+    return g;
   }
-  function piazza(e) {                                  // sposta il pannello sulla pianta seguendo il puntatore
-    const z = ZONE.find(q => q.id === 'mp'); if (!z || DOCENTE) return;
-    const p = punto(e), w = PW * KM, h = PH() * KM;
-    S.pannello = { x: +Math.max(0, Math.min(p.x - w / 2, LW - w)).toFixed(1), y: +Math.max(0, Math.min(p.y - z.y0 - h / 2, z.h - h)).toFixed(1) };
+  function piazza(e) {                                  // sposta sulla pianta il pannello attivo, seguendo il puntatore
+    const z = ZONE.find(q => q.id === 'mp'), q = S.pannelli.find(o => o.id === attivo); if (!z || !q || DOCENTE) return;
+    const p = punto(e), w = PW * KM, h = q.h * KM;
+    q.pos = { x: +Math.max(0, Math.min(p.x - w / 2, LW - w)).toFixed(1), y: +Math.max(0, Math.min(p.y - z.y0 - h / 2, z.h - h)).toFixed(1) };
     disegna();
   }
   function lati(m) {                                   // misure del modulo non ruotato
@@ -175,7 +182,7 @@
     const [W, H] = dim(m, zid);
     let dentro;
     if (zid === 'sc') dentro = scaffale(m);
-    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90}) translate(${-w / 2} ${-h / 2})">${zid === 'sw' ? contenuto(m).split(PLA).join(BLU) : contenuto(m)}</g>`; }
+    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90}) translate(${-w / 2} ${-h / 2})">${eP(zid) ? contenuto(m).split(PLA).join(BLU) : contenuto(m)}</g>`; }
     return `<g class="mod ${classe || ''}" data-id="${m.id || ''}" transform="translate(${x} ${y})">${dentro}${sopra ? sopra(W, H) : ''}</g>`;
   }
   const cornice = (col) => (W, H) => `<rect x="-1" y="-1" width="${W + 2}" height="${H + 2}" fill="none" stroke="${col}" stroke-width="2.4"/>`;
@@ -186,15 +193,15 @@
     for (const z of ZONE) {
       const ty = z.y0 - 6;
       s += `<text x="0" y="${ty}" font-size="8" font-weight="700" fill="${BLU}">${esc(z.nome)}</text>`;
-      if (z.id === 'sw' && !DOCENTE) {                  // sotto il pannello, ai due lati: la scelta dell'altezza
-        const by = z.y0 + z.h + 10, voce = (h, x, anc) => `<text class="alt" data-h="${h}" x="${x}" y="${by}" font-size="8" font-weight="700" text-anchor="${anc}" fill="${h === z.h ? GIALLO : BLU}"${h === z.h ? ` stroke="${BLU}" stroke-width="0.25" paint-order="stroke"` : ''}>${h === z.h ? '● ' : '○ '}ALTO ${h}</text>`;
+      if (z.pann && !DOCENTE) {                  // sotto il pannello, ai due lati: la scelta dell'altezza
+        const by = z.y0 + z.h + 10, voce = (h, x, anc) => `<text class="alt" data-z="${z.id}" data-h="${h}" x="${x}" y="${by}" font-size="8" font-weight="700" text-anchor="${anc}" fill="${h === z.h ? GIALLO : BLU}"${h === z.h ? ` stroke="${BLU}" stroke-width="0.25" paint-order="stroke"` : ''}>${h === z.h ? '● ' : '○ '}ALTO ${h}</text>`;
         for (const [x, anc] of [[0, 'start'], [LW, 'end']]) s += `<g>${anc === 'start' ? voce(75, 0, anc) + voce(150, 62, anc) + voce(300, 130, anc) : voce(75, LW - 136, anc) + voce(150, LW - 68, anc) + voce(300, LW, anc)}</g>`;
       }
       if (z.id !== 'sc' && z.id !== 'mp') {
-        const cosa = z.id === 'sw' ? 'LUOGO' : 'SEZIONE';
-        const sx = z.col === 'bianco' ? 562 : LW;
+        const cosa = z.pann ? 'LUOGO' : 'SEZIONE', conTogli = z.col === 'bianco' || (z.pann > 1 && !DOCENTE);
+        const sx = conTogli ? 562 : LW;
         s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end">${cosa}: <tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
-        if (z.col === 'bianco') s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="8" font-weight="700" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
+        if (conTogli) s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="8" font-weight="700" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
       }
       const fondo = z.col === 'blu' ? PLA : z.col === 'bianco' ? 'url(#perla)' : z.col === 'libero' || z.col === 'pianta' ? '#ffffff' : '#eef0fb';
       s += `<rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="${fondo}" stroke="${BLU}" stroke-width=".8"${z.col === 'scaffali' || z.col === 'libero' ? ' stroke-dasharray="4 3"' : ''}/>`;
@@ -219,7 +226,7 @@
 
   const CONSEGNE = {
     lastre: '<b>PARTE 1 · LE LASTRE DELLA BIBLIOTECA.</b> Le lastre blu/bianco vanno appese in alto, per le macro sezioni: qui vanno bene anche le frecce. Le lastre bianche si aggiungono solo se servono. Clic su «SEZIONE» per scrivere dove va la lastra.',
-    scuola: '<b>PARTE 3 · UN PANNELLO PER LA SCUOLA.</b> Componete un grande pannello per un altro luogo della scuola, come avete fatto con le lastre. Clic su «LUOGO» per scrivere dove va. Poi, nella pianta qui sotto, fate clic nel punto dove andrebbe appeso: il pannello si può trascinare.'
+    scuola: '<b>PARTE 3 · I PANNELLI PER LA SCUOLA.</b> Componete un pannello per un luogo della scuola, come avete fatto con le lastre. Clic su «LUOGO» per scrivere dove va. Con «+ Pannello» ne aggiungete altri, fino a sei. Poi, nella pianta in fondo, fate clic nel punto dove va appeso ogni pannello: si piazzano uno alla volta, in ordine, e si possono trascinare.'
   };
   function pagina() {
     document.querySelectorAll('#pagine a').forEach(a => a.classList.toggle('att', a.dataset.p === PAG));
@@ -310,6 +317,9 @@
     }
     if (e.target.closest('.pianta')) {
       if (DOCENTE) return;
+      const mn = e.target.closest('.mini'), libero_ = S.pannelli.find(q => !q.pos);
+      attivo = mn ? mn.dataset.p : libero_ ? libero_.id : null;
+      if (!attivo) return dici('Tutti i pannelli sono già sulla pianta: trascinali per spostarli.');
       e.preventDefault(); piazza(e);
       const su = () => { window.removeEventListener('pointermove', piazza); window.removeEventListener('pointerup', su); salva(); };
       window.addEventListener('pointermove', piazza); window.addEventListener('pointerup', su);
@@ -319,7 +329,7 @@
     if (sz) return chiediSezione(sz.dataset.z);
     if (tg) return togliLastra(tg.dataset.z);
     const al = e.target.closest('.alt');
-    if (al) return altezza(+al.dataset.h);
+    if (al) return altezza(al.dataset.z, +al.dataset.h);
     sel = null; disegna();
   });
 
@@ -339,6 +349,7 @@
     const gen = b && GENERATIVI.includes(m.ref);
     $('mGenera').classList.toggle('nascosto', !gen); $('mAng').parentElement.classList.toggle('nascosto', gen);
     if (b) { $('mTipo').value = m.ref; for (const [id, k] of [['mPasso', 'passo'], ['mVuoto', 'vuoto'], ['mAng', 'ang']]) if (document.activeElement !== $(id)) $(id).value = m[k]; }
+    $('bPannello').disabled = S.pannelli.length >= 6;
     $('bBianca150').disabled = S.bianche.filter(b => b.h === 150).length >= 2;
     $('bBianca75').disabled = S.bianche.filter(b => b.h === 75).length >= 2;
   }
@@ -366,18 +377,24 @@
     if (S.bianche.filter(b => b.h === h).length >= 2) return;
     S.bianche.push({ id: 'w' + (S.n++), h }); salva(); disegna();
   }
-  function altezza(h) {                                 // il pannello della scuola può essere alto 75, 150 o 300
-    if (DOCENTE || h === PH()) return;
-    const sotto = Math.max(0, ...S.moduli.filter(m => m.z === 'sw').map(m => m.y + dim(m, 'sw')[1]));
+  function altezza(zid, h) {                            // un pannello della scuola può essere alto 75, 150 o 300
+    const q = S.pannelli.find(o => o.id === zid);
+    if (DOCENTE || !q || h === q.h) return;
+    const sotto = Math.max(0, ...S.moduli.filter(m => m.z === zid).map(m => m.y + dim(m, zid)[1]));
     if (h < sotto) return dici('Prima sposta o togli i moduli che stanno più in basso di ' + h + ' mm.');
-    S.altezza = h;
-    if (S.pannello) S.pannello.y = Math.max(0, Math.min(S.pannello.y, 262 - h * KM));
+    q.h = h;
+    if (q.pos) q.pos.y = Math.max(0, Math.min(q.pos.y, 262 - h * KM));
     ZONE = zone(); sel = null; salva(); disegna();
   }
+  function aggiungiPannello() {
+    if (S.pannelli.length >= 6) return;
+    S.pannelli.push({ id: 'sw' + (S.n++), h: 300, pos: null }); salva(); disegna();
+  }
   function togliLastra(id) {
-    const n = S.moduli.filter(m => m.z === id).length;
-    if (n && !confirm(`Su questa lastra ci sono ${n} moduli. La tolgo lo stesso?`)) return;
-    S.bianche = S.bianche.filter(b => b.id !== id); S.moduli = S.moduli.filter(m => m.z !== id); delete S.sezioni[id];
+    const n = S.moduli.filter(m => m.z === id).length, cosa = eP(id) ? 'questo pannello' : 'questa lastra';
+    if (n && !confirm(`Su ${cosa} ci sono ${n} moduli. Lo tolgo lo stesso?`)) return;
+    S.bianche = S.bianche.filter(b => b.id !== id); S.pannelli = S.pannelli.filter(q => q.id !== id || q.id === 'sw');
+    S.moduli = S.moduli.filter(m => m.z !== id); delete S.sezioni[id];
     sel = null; salva(); disegna();
   }
   let zDlg = null;
@@ -404,7 +421,7 @@
   function elenco() {
     const sez = TUTTE.map(z => {
       const n = S.moduli.filter(m => m.z === z.id).length;
-      return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(z.id === 'mp' ? (S.pannello ? 'pannello piazzato' : 'pannello da piazzare') : S.sezioni[z.id] || '—')}</td></tr>`;
+      return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(z.id === 'mp' ? `${S.pannelli.filter(q => q.pos).length} di ${S.pannelli.length} pannelli sulla pianta` : S.sezioni[z.id] || '—')}</td></tr>`;
     }).join('');
     $('elenco').innerHTML =
       `<h2>LE PARTI DELLA PROPOSTA</h2><table><tr><th>Moduli</th><th>Parte</th><th>Sezione o luogo</th></tr>${sez}</table>`;
@@ -420,8 +437,12 @@
     n.gruppo = String(o.gruppo || ''); n.classe = String(o.classe || ''); n.studenti = String(o.studenti || ''); n.rid = String(o.rid || ''); n.n = +o.n || 1;
     n.bianche = (o.bianche || []).filter(b => b && (b.h === 150 || b.h === 75)).map(b => ({ id: String(b.id), h: b.h }));
     for (const k of Object.keys(o.sezioni || {})) n.sezioni[k] = String(o.sezioni[k]);
-    if ([75, 150, 300].includes(+o.altezza)) n.altezza = +o.altezza;
-    if (o.pannello && isFinite(o.pannello.x) && isFinite(o.pannello.y)) n.pannello = { x: Math.max(0, Math.min(+o.pannello.x, LW - PW * KM)), y: Math.max(0, Math.min(+o.pannello.y, 262 - n.altezza * KM)) };
+    const alto = (h) => [75, 150, 300].includes(+h) ? +h : 300;
+    const posto = (q, h) => q && isFinite(q.x) && isFinite(q.y) ? { x: Math.max(0, Math.min(+q.x, LW - PW * KM)), y: Math.max(0, Math.min(+q.y, 262 - h * KM)) } : null;
+    if (Array.isArray(o.pannelli) && o.pannelli.length) {
+      n.pannelli = o.pannelli.filter(q => q && eP(String(q.id))).slice(0, 6).map(q => ({ id: String(q.id), h: alto(q.h), pos: posto(q.pos, alto(q.h)) }));
+      if (!n.pannelli.find(q => q.id === 'sw')) n.pannelli.unshift({ id: 'sw', h: 300, pos: null });
+    } else n.pannelli = [{ id: 'sw', h: alto(o.altezza), pos: posto(o.pannello, alto(o.altezza)) }];   // i file di prima: un pannello solo
     const prima = S; S = n; ZONE = zone();
     for (const m of o.moduli) {
       if (!m || !['pitt', 'freccia', 'base', 'scritta'].includes(m.t) || !zona(m.z) || m.z === 'mp') continue;
@@ -577,6 +598,7 @@
   $('bColore').addEventListener('click', colore);
   $('bDuplica').addEventListener('click', duplica);
   $('bElimina').addEventListener('click', elimina);
+  $('bPannello').addEventListener('click', aggiungiPannello);
   $('bBianca150').addEventListener('click', () => aggiungiBianca(150));
   $('bBianca75').addEventListener('click', () => aggiungiBianca(75));
   $('bSalva').addEventListener('click', scarica);
