@@ -20,7 +20,7 @@
 
   const vuoto = () => ({ classe: '', gruppo: '', studenti: '', rid: '', bianche: [], sezioni: {}, moduli: [], n: 1 });
   let DOCENTE = location.hash === '#docente';
-  const PAGINE = { lastre: '1 · Biblioteca: lastre', scaffali: '2 · Biblioteca: scaffali', scuola: '3 · Scuola' };
+  const PAGINE = { lastre: '1 · Biblioteca: lastre', scuola: '3 · Scuola' };      // la parte 2, il pezzo da scaffale in 3D, è piega.html
   let PAG = PAGINE[location.hash.slice(1)] ? location.hash.slice(1) : 'lastre';
   const paginaDi = (zid) => zid === 'sc' ? 'scaffali' : zid === 'sw' ? 'scuola' : 'lastre';
   let S = vuoto(), sel = null, drag = null, ZONE = [], TUTTE = [];
@@ -33,7 +33,6 @@
       { id: 'b3', nome: 'LASTRA 3 · blu/bianco 75 × 600', h: 75, col: 'blu' }
     ];
     S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco madreperla ${b.h} × 600`, h: b.h, col: 'bianco' }));
-    z.push({ id: 'sc', nome: 'NEGLI SCAFFALI · solo stampa 3D: incastro per il pittogramma + piega a 90° + aletta', h: SCAFF * 2, col: 'scaffali' });
     z.push({ id: 'sw', nome: 'ALTRO WAYFINDING DELLA SCUOLA · composizione libera', h: 300, col: 'libero' });
     TUTTE = z;
     const v = z.filter(q => paginaDi(q.id) === PAG);       // si disegna solo la pagina aperta
@@ -149,13 +148,12 @@
 
   const CONSEGNE = {
     lastre: '<b>PARTE 1 · LE LASTRE DELLA BIBLIOTECA.</b> Le lastre blu/bianco vanno appese in alto, per le macro sezioni: qui vanno bene anche le frecce. Le lastre bianche si aggiungono solo se servono. Clic su «SEZIONE» per scrivere dove va la lastra.',
-    scaffali: '<b>PARTE 2 · I PITTOGRAMMI NEGLI SCAFFALI.</b> Pezzi stampati in 3D: l’incastro per il pittogramma, la piega a 90° e l’aletta che si appoggia sul ripiano. Mettete un pezzo per ogni scaffale da segnalare.',
     scuola: '<b>PARTE 3 · ALTRO WAYFINDING DELLA SCUOLA.</b> Componete un cartello per un altro luogo della scuola, con i pittogrammi scelti dalla classe. Clic su «LUOGO» per scrivere dove va.'
   };
   function pagina() {
     document.querySelectorAll('#pagine a').forEach(a => a.classList.toggle('att', a.dataset.p === PAG));
     document.querySelectorAll('[data-pag]').forEach(e => e.classList.toggle('nascosto', !e.dataset.pag.split(' ').includes(PAG)));
-    if (!DOCENTE) $('consegna').innerHTML = CONSEGNE[PAG] + ' La consegna al docente manda le tre parti insieme.';
+    if (!DOCENTE) $('consegna').innerHTML = CONSEGNE[PAG] + ' La consegna al docente manda le parti 1 e 3 insieme; la parte 2 è il pezzo da scaffale in 3D.';
   }
 
   /* ------------------------------------------------------------ regole */
@@ -320,7 +318,7 @@
       return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(S.sezioni[z.id] || '—')}</td></tr>`;
     }).join('');
     $('elenco').innerHTML =
-      `<h2>LE TRE PARTI</h2><table><tr><th>Moduli</th><th>Parte</th><th>Sezione o luogo</th></tr>${sez}</table>` +
+      `<h2>LE PARTI DELLA PROPOSTA</h2><table><tr><th>Moduli</th><th>Parte</th><th>Sezione o luogo</th></tr>${sez}</table>` +
       `<h2 style="margin-top:14px">I PEZZI DA STAMPARE</h2>` +
       (righe.length ? `<table><tr><th>N.</th><th>Pezzo</th><th>File</th></tr>${righe.map(r => `<tr><td>${r.n}</td><td>${esc(r.a)}</td><td>${r.b.startsWith('<a') ? r.b : esc(r.b)}</td></tr>`).join('')}</table>`
         : '<p>Ancora nessun modulo: trascinane uno dalla colonna a sinistra.</p>');
