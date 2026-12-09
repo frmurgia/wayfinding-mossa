@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Biblioteca — componi le lastre</title>
+  <title>Wayfinding — la proposta del gruppo</title>
   <meta name="description" content="La proposta del gruppo per la segnaletica della biblioteca: lastre, pittogrammi, frecce. IT Lorenzo Mossa, Oristano.">
-  <link rel="stylesheet" href="css/stile.css?v=20261209g">
+  <link rel="stylesheet" href="css/stile.css?v=20261209i">
   <style>
     #comp { flex: 1; display: flex; min-height: 0; user-select: none; -webkit-user-select: none; }
     #comp input { user-select: text; -webkit-user-select: text; }
@@ -53,6 +53,7 @@
     .consegna b { display: block; text-transform: uppercase; }
     .consegna small { display: block; line-height: 1.35; }
     #statoRete { font-weight: 700; }
+    #pagine a.att { background: var(--blu); color: #fff; }
     #stampaTitolo { display: none; }
     @media print {
       html, body { height: auto; overflow: visible; display: block; background: #fff; }
@@ -65,10 +66,14 @@
 </head>
 <body>
   <header class="testata">
-    <h1>BIBLIOTECA: COMPONI LE LASTRE</h1>
-    <nav class="schede">
-      <a href="pittogrammi/index.html">← DISEGNA I PITTOGRAMMI</a>
-      <a href="piega.html#esempi">ESEMPI</a>
+    <h1>WAYFINDING: LA PROPOSTA DEL GRUPPO</h1>
+    <nav class="schede" id="pagine">
+      <a href="#lastre" data-p="lastre">1 · BIBLIOTECA: LASTRE</a>
+      <a href="#scaffali" data-p="scaffali">2 · BIBLIOTECA: SCAFFALI</a>
+      <a href="#scuola" data-p="scuola">3 · SCUOLA</a>
+    </nav>
+    <nav class="schede" style="margin-left:0">
+      <a href="pittogrammi/index.html">← DISEGNA</a>
       <a href="piega.html">PEZZO DA SCAFFALE IN 3D →</a>
     </nav>
   </header>
@@ -83,9 +88,17 @@
         <div id="consegne"></div>
       </div>
       <div id="colModuli">
+      <div data-pag="lastre scaffali">
       <h2>Pittogrammi della biblioteca · 75 mm</h2>
-      <p>Trascina un modulo su una lastra. Sugli scaffali diventa un pezzo con la piega. Il testo delle scritte si può cambiare.</p>
+      <p>Trascina un modulo nel riquadro a destra.</p>
       <div class="scelta" id="palPitt"></div>
+      </div>
+      <div data-pag="scuola">
+      <h2>Pittogrammi della scuola · 75 mm</h2>
+      <p>Trascina un modulo nel riquadro.</p>
+      <div class="scelta" id="palScuola"></div>
+      </div>
+      <div data-pag="lastre scuola">
       <h2>Frecce</h2>
       <div class="scelta" id="palFrecce"></div>
       <h2>Scritte</h2>
@@ -95,6 +108,7 @@
       <p>Mettine una sulla lastra, poi cambia motivo, passo, vuoto e angolo.</p>
       <select id="selMotivo" aria-label="Motivo della base"></select>
       <div class="scelta" id="palBasi"></div>
+      </div>
       </div>
     </aside>
 
@@ -112,7 +126,7 @@
         <button id="bSvuota">Svuota</button>
         <span id="statoRete"></span>
       </div>
-      <p id="consegna"><b>CONSEGNA.</b> Una proposta per gruppo: usate le lastre blu/bianco per le macro sezioni appese in alto (qui vanno bene anche le frecce) e mettete negli scaffali i pittogrammi con la piega a 90°. Le lastre bianche si aggiungono solo se servono. Clic su «SEZIONE» per scrivere dove va la lastra.</p>
+      <p id="consegna"></p>
       <div class="barra">
         <button id="bRuota" title="Tasto R">⟳ Ruota</button>
         <button id="bColore" title="Tasto C">◐ Colore</button>
@@ -126,8 +140,8 @@
           <label>Angolo <input type="number" id="mAng" min="-90" max="90" step="15"></label>
         </span>
         <span style="margin-left:auto"></span>
-        <button id="bBianca150">+ Lastra bianca 150</button>
-        <button id="bBianca75">+ Lastra bianca 75</button>
+        <button id="bBianca150" data-pag="lastre">+ Lastra bianca 150</button>
+        <button id="bBianca75" data-pag="lastre">+ Lastra bianca 75</button>
       </div>
       <div class="barra" style="min-height:1.4em;margin-bottom:4px"><span id="msg"></span></div>
       <div id="stampaTitolo"></div>
@@ -138,7 +152,7 @@
 
   <dialog id="dlg">
     <form method="dialog">
-      <label>Sezione di questa lastra
+      <label>Sezione o luogo
         <input id="dlgIn" list="sezioni" maxlength="40" autocomplete="off">
       </label>
       <datalist id="sezioni">
@@ -150,8 +164,8 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="js/scelti.js?v=20261209g"></script>
-  <script src="js/biblioteca.js?v=20261209g"></script>
-  <script src="js/componi.js?v=20261209g"></script>
+  <script src="js/scelti.js?v=20261209i"></script>
+  <script src="js/biblioteca.js?v=20261209i"></script>
+  <script src="js/componi.js?v=20261209i"></script>
 </body>
 </html>

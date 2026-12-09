@@ -5,7 +5,8 @@
 (function () {
   'use strict';
   // in questo esercizio solo i pezzi della biblioteca: due segni della classe e quelli delle sezioni
-  const SEGNI = (window.SEGNI_SCELTI || []).filter(s => /BIBLIOTECA|SILENZIO/.test(s.nome)).concat(window.SEGNI_BIBLIOTECA || []);
+  const DI_BIBLIOTECA = (s) => /^bib_/.test(s.id) || /BIBLIOTECA|SILENZIO/.test(s.nome);
+  const SEGNI = (window.SEGNI_SCELTI || []).concat(window.SEGNI_BIBLIOTECA || []);
   const P = 37.5, LW = 600, SCAFF = 115;            // passo della griglia, lunghezza lastra, pezzo da scaffale (75 + aletta 40)
   const BLU = '#2f49d1', BIANCO = '#ffffff', GIALLO = '#f2b600';
   const PLA = 'url(#plastica)';                     // la plastica riciclata blu/bianco, al posto del blu pieno
@@ -18,8 +19,11 @@
   const svg = $('svg');
 
   const vuoto = () => ({ classe: '', gruppo: '', studenti: '', rid: '', bianche: [], sezioni: {}, moduli: [], n: 1 });
-  const DOCENTE = location.hash === '#docente';
-  let S = vuoto(), sel = null, drag = null, ZONE = [];
+  let DOCENTE = location.hash === '#docente';
+  const PAGINE = { lastre: '1 · Biblioteca: lastre', scaffali: '2 · Biblioteca: scaffali', scuola: '3 · Scuola' };
+  let PAG = PAGINE[location.hash.slice(1)] ? location.hash.slice(1) : 'lastre';
+  const paginaDi = (zid) => zid === 'sc' ? 'scaffali' : zid === 'sw' ? 'scuola' : 'lastre';
+  let S = vuoto(), sel = null, drag = null, ZONE = [], TUTTE = [];
 
   /* ---------------------------------------------------------------- zone */
   function zone() {
@@ -30,12 +34,15 @@
     ];
     S.bianche.forEach((b, i) => z.push({ id: b.id, nome: `LASTRA ${4 + i} · bianco madreperla ${b.h} × 600`, h: b.h, col: 'bianco' }));
     z.push({ id: 'sc', nome: 'NEGLI SCAFFALI · solo stampa 3D: incastro per il pittogramma + piega a 90° + aletta', h: SCAFF * 2, col: 'scaffali' });
+    z.push({ id: 'sw', nome: 'ALTRO WAYFINDING DELLA SCUOLA · composizione libera', h: 300, col: 'libero' });
+    TUTTE = z;
+    const v = z.filter(q => paginaDi(q.id) === PAG);       // si disegna solo la pagina aperta
     let y = 4;
-    for (const q of z) { y += 20; q.y0 = y; y += q.h + 8; }
-    z.alt = y + 4;
-    return z;
+    for (const q of v) { y += 20; q.y0 = y; y += q.h + 8; }
+    v.alt = y + 4;
+    return v;
   }
-  const zona = (id) => ZONE.find(z => z.id === id);
+  const zona = (id) => TUTTE.find(z => z.id === id);
 
   /* -------------------------------------------------------------- disegno */
   const tracciati = {};
@@ -100,7 +107,7 @@
     const [W, H] = dim(m, zid);
     let dentro;
     if (zid === 'sc') dentro = scaffale(m);
-    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90}) translate(${-w / 2} ${-h / 2})">${contenuto(m)}</g>`; }
+    else { const [w, h] = lati(m); dentro = `<g transform="translate(${W / 2} ${H / 2}) rotate(${m.rot * 90}) translate(${-w / 2} ${-h / 2})">${zid === 'sw' ? contenuto(m).split(PLA).join(BLU) : contenuto(m)}</g>`; }
     return `<g class="mod ${classe || ''}" data-id="${m.id || ''}" transform="translate(${x} ${y})">${dentro}${sopra ? sopra(W, H) : ''}</g>`;
   }
   const cornice = (col) => (W, H) => `<rect x="-1" y="-1" width="${W + 2}" height="${H + 2}" fill="none" stroke="${col}" stroke-width="2.4"/>`;
@@ -112,19 +119,20 @@
       const ty = z.y0 - 6;
       s += `<text x="0" y="${ty}" font-size="8" font-weight="700" fill="${BLU}">${esc(z.nome)}</text>`;
       if (z.id !== 'sc') {
+        const cosa = z.id === 'sw' ? 'LUOGO' : 'SEZIONE';
         const sx = z.col === 'bianco' ? 562 : LW;
-        s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end">SEZIONE: <tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
+        s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end">${cosa}: <tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
         if (z.col === 'bianco') s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="8" font-weight="700" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
       }
-      const fondo = z.col === 'blu' ? PLA : z.col === 'bianco' ? 'url(#perla)' : '#eef0fb';
-      s += `<rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="${fondo}" stroke="${BLU}" stroke-width=".8"${z.col === 'scaffali' ? ' stroke-dasharray="4 3"' : ''}/>`;
+      const fondo = z.col === 'blu' ? PLA : z.col === 'bianco' ? 'url(#perla)' : z.col === 'libero' ? '#ffffff' : '#eef0fb';
+      s += `<rect x="0" y="${z.y0}" width="${LW}" height="${z.h}" fill="${fondo}" stroke="${BLU}" stroke-width=".8"${z.col === 'scaffali' || z.col === 'libero' ? ' stroke-dasharray="4 3"' : ''}/>`;
       const g = z.col === 'blu' ? 'rgba(255,255,255,.28)' : 'rgba(47,73,209,.25)';
       const py = z.id === 'sc' ? SCAFF : 75;
       for (let x = 75; x < LW; x += 75) s += `<line x1="${x}" y1="${z.y0}" x2="${x}" y2="${z.y0 + z.h}" stroke="${g}" stroke-width=".4"/>`;
       for (let y = py; y < z.h; y += py) s += `<line x1="0" y1="${z.y0 + y}" x2="${LW}" y2="${z.y0 + y}" stroke="${g}" stroke-width=".4"/>`;
     }
     for (const m of S.moduli) {
-      const z = zona(m.z); if (!z) continue;
+      const z = ZONE.find(q => q.id === m.z); if (!z) continue;
       const via = drag && drag.m === m ? 'via' : '';
       s += gModulo(m, m.x, z.y0 + m.y, m.z, via, m.id === sel && !drag ? cornice(GIALLO) : null);
     }
@@ -133,6 +141,18 @@
     svg.innerHTML = s;
     aggiornaBarra();
     elenco();
+    pagina();
+  }
+
+  const CONSEGNE = {
+    lastre: '<b>PARTE 1 · LE LASTRE DELLA BIBLIOTECA.</b> Le lastre blu/bianco vanno appese in alto, per le macro sezioni: qui vanno bene anche le frecce. Le lastre bianche si aggiungono solo se servono. Clic su «SEZIONE» per scrivere dove va la lastra.',
+    scaffali: '<b>PARTE 2 · I PITTOGRAMMI NEGLI SCAFFALI.</b> Pezzi stampati in 3D: l’incastro per il pittogramma, la piega a 90° e l’aletta che si appoggia sul ripiano. Mettete un pezzo per ogni scaffale da segnalare.',
+    scuola: '<b>PARTE 3 · ALTRO WAYFINDING DELLA SCUOLA.</b> Componete un cartello per un altro luogo della scuola, con i pittogrammi scelti dalla classe. Clic su «LUOGO» per scrivere dove va.'
+  };
+  function pagina() {
+    document.querySelectorAll('#pagine a').forEach(a => a.classList.toggle('att', a.dataset.p === PAG));
+    document.querySelectorAll('[data-pag]').forEach(e => e.classList.toggle('nascosto', !e.dataset.pag.split(' ').includes(PAG)));
+    if (!DOCENTE) $('consegna').innerHTML = CONSEGNE[PAG] + ' La consegna al docente manda le tre parti insieme.';
   }
 
   /* ------------------------------------------------------------ regole */
@@ -292,12 +312,12 @@
     const tot = new Map();
     for (const m of S.moduli) { const [a, b] = voce(m), k = a + '|' + b; tot.set(k, { a, b, n: (tot.get(k) || { n: 0 }).n + 1 }); }
     const righe = [...tot.values()].sort((p, q) => p.a.localeCompare(q.a));
-    const sez = ZONE.filter(z => z.id !== 'sc').map(z => {
+    const sez = TUTTE.map(z => {
       const n = S.moduli.filter(m => m.z === z.id).length;
-      return `<tr><td>${n}</td><td>${esc(z.nome)}</td><td>${esc(S.sezioni[z.id] || '—')}</td></tr>`;
+      return `<tr><td>${n}</td><td>${esc(PAGINE[paginaDi(z.id)] + ' — ' + z.nome)}</td><td>${esc(S.sezioni[z.id] || '—')}</td></tr>`;
     }).join('');
     $('elenco').innerHTML =
-      `<h2>LE LASTRE</h2><table><tr><th>Moduli</th><th>Lastra</th><th>Sezione</th></tr>${sez}</table>` +
+      `<h2>LE TRE PARTI</h2><table><tr><th>Moduli</th><th>Parte</th><th>Sezione o luogo</th></tr>${sez}</table>` +
       `<h2 style="margin-top:14px">I PEZZI DA STAMPARE</h2>` +
       (righe.length ? `<table><tr><th>N.</th><th>Pezzo</th><th>File</th></tr>${righe.map(r => `<tr><td>${r.n}</td><td>${esc(r.a)}</td><td>${r.b.startsWith('<a') ? r.b : esc(r.b)}</td></tr>`).join('')}</table>`
         : '<p>Ancora nessun modulo: trascinane uno dalla colonna a sinistra.</p>');
@@ -386,8 +406,9 @@
       '<p><button class="consegna" id="bAggiorna" style="text-align:center">↻ AGGIORNA</button></p>';
   }
   function modoDocente() {
-    document.querySelector('.testata h1').textContent = 'BIBLIOTECA: LE PROPOSTE DEI GRUPPI';
+    document.querySelector('.testata h1').textContent = 'WAYFINDING: LE PROPOSTE DEI GRUPPI';
     $('colDocente').classList.remove('nascosto'); $('colModuli').classList.add('nascosto');
+    document.querySelectorAll('#pagine a').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); PAG = a.dataset.p; sel = null; disegna(); }));
     for (const id of ['barraFile', 'consegna']) $(id).classList.add('nascosto');
     $('barraFile').insertAdjacentHTML('afterend', '<div class="barra"><button id="bStampa2">Stampa / PDF</button></div>');
     $('bStampa2').addEventListener('click', () => window.print());
@@ -439,7 +460,8 @@
     const d = '';
     $('motivi').innerHTML = d + `<pattern id="plastica" width="300" height="150" patternUnits="userSpaceOnUse"><image href="${plastica()}" width="300" height="150" preserveAspectRatio="none"/></pattern><pattern id="perla" width="300" height="150" patternUnits="userSpaceOnUse"><image href="${plastica(true)}" width="300" height="150" preserveAspectRatio="none"/></pattern>`;
     const nuovo = (o) => Object.assign({ rot: 0, inv: false }, o);
-    $('palPitt').innerHTML = SEGNI.map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('');
+    $('palPitt').innerHTML = SEGNI.filter(DI_BIBLIOTECA).map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('');
+    $('palScuola').innerHTML = SEGNI.filter(s => !DI_BIBLIOTECA(s)).map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('');
     $('palFrecce').innerHTML = [75, 150].map(l => ['dritta', 'diagonale'].map(r => pezzo(nuovo({ t: 'freccia', ref: r, lato: l }), `${r} ${l}`)).join('')).join('');
     $('palSigle').innerHTML = ['IT', 'EN', 'SP', 'DE', 'FR'].map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
     $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [225, 'RICEVIMENTO'], [150, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
@@ -494,6 +516,10 @@
   let memoria = null;
   try { memoria = DOCENTE ? null : JSON.parse(localStorage.getItem(CHIAVE) || 'null'); } catch (e) { memoria = null; }
   if (DOCENTE) modoDocente(); else if (!memoria || !carica(memoria)) disegna();
-  window.addEventListener('hashchange', () => location.reload());
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.slice(1);
+    if (h === 'docente') return location.reload();
+    if (PAGINE[h] && h !== PAG) { PAG = h; sel = null; disegna(); $('tavolo').scrollTop = 0; }
+  });
   window.COMPONI = { stato: () => S, carica };
 })();
