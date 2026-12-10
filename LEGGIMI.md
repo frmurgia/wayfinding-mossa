@@ -63,5 +63,5 @@ Per rigenerarli dopo una modifica alle forme: `node tools/esporta-esempi.js`.
 
 - `index.html` — **Componi le lastre**: le lastre da 600 mm (3 blu/bianco sempre, le bianche si aggiungono solo se servono), i moduli da 75 mm da trascinare, ruotare (R), invertire di colore (C), duplicare (D), eliminare. Classe, nome del gruppo e studenti; «Consegna al docente» salva in rete nella stessa tabella dei pittogrammi, nella classe `<codice>-lastre`.
 - `docente.html` (= `index.html#docente`) — l'elenco delle consegne: classe, gruppo, studenti; un clic apre la proposta.
-- `piega.html` — PIEGA ridotta a due forme piene: il pezzo da scaffale (pittogramma 75 mm + piega a 90° + aletta) e la tessera. Si apre anche da `piega.html#scaffale=c13`.
+- `piega.html` — PIEGA ridotta a due forme: il pezzo da scaffale e la tessera. Il pezzo da scaffale è un supporto a trama (griglia) con faccia piana 75 × 75, piega a 90° e aletta: sulla faccia ha 4 fori Ø 3,4 a croce, negli stessi punti dei fori delle basi quadrate 75 × 75 × 4 (a 8 mm dai lati, a metà altezza), e la base si avvita con 2 viti M3. In «Sulla faccia» si può ancora scegliere il pittogramma a incastro nel pezzo. Si apre anche da `piega.html#scaffale=c13`.
 - Codice: `js/componi.js`.

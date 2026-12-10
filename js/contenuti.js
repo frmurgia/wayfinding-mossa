@@ -8,10 +8,10 @@
 
     <h2>Il percorso</h2>
     <ol class="passi">
-      <li><b>Pittogramma.</b> In “1 · Pezzo piatto” scegli uno dei pittogrammi scelti dalla classe.</li>
-      <li><b>Pezzo.</b> Il segno è già sul pezzo da scaffale: pittogramma, piega a 90° e aletta. L’altra forma è la tessera piatta da 75 mm.</li>
+      <li><b>Faccia.</b> In “1 · Pezzo piatto” scegli che cosa sta sulla faccia: la <b>base quadrata</b> da 75 mm stampata a parte (si avvita) oppure il pittogramma a incastro nel pezzo.</li>
+      <li><b>Pezzo.</b> Il pezzo da scaffale è un supporto a trama: faccia piana da 75 mm con i fori delle basi, piega a 90° e aletta. L’altra forma è la tessera piatta da 75 mm.</li>
       <li><b>Pieghe.</b> Guarda il pezzo chiudersi e controlla che il segno resti leggibile.</li>
-      <li><b>Stampa.</b> Scarica “STL da stampare” (la base, con la sede scavata) e “STL pittogramma” (il segno, da stampare in blu e incastrare nella sede).</li>
+      <li><b>Stampa.</b> Scarica “STL da stampare”: è il supporto piatto. La base quadrata con il segno blu si stampa a parte e si fissa sulla faccia con 2 viti M3 × 10 e dado. Con il pittogramma nel pezzo c’è anche “STL pittogramma”.</li>
       <li><b>Acqua calda.</b> Si ammorbidisce la zona di piega e si piega su una dima.</li>
     </ol>
 

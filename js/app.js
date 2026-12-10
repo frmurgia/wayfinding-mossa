@@ -159,7 +159,7 @@
     S.geom = Trama.genera({
       area: s.area, fori: s.fori, pieni: s.pieni, cerniere: S.cerniere ? s.cerniere : [],
       rilievi: s.rilievi, larghezzaRilievo: S.rilievo.w, altezzaRilievo: S.rilievo.h, pittogramma: 'incasso',      // il segno è sempre a incastro in una sede scavata
-      trama: S.trama, spessore: spessore()
+      trama: s.origineTrama ? Object.assign({}, S.trama, { origine: s.origineTrama }) : S.trama, spessore: spessore()
     });
   }
 
@@ -348,7 +348,7 @@
     const [pw, ph] = $('selPiatto').value.split('x').map(Number);
     const entra = (w <= pw && h <= ph) || (w <= ph && h <= pw);
     const stratiTot = Math.round(maxZ / S.hStrato);
-    $('info').textContent = `Piatto ${w.toFixed(0)} × ${h.toFixed(0)} × ${maxZ.toFixed(1)} mm · ${(g.pos.length / 9).toLocaleString('it-IT')} triangoli`;
+    $('info').textContent = `Piatto ${w.toFixed(0)} × ${h.toFixed(0)} × ${maxZ.toFixed(1)} mm · circa ${grammi.toFixed(0)} g` + (S.spec && S.spec.nota ? ` · ${S.spec.nota}` : ` · ${(g.pos.length / 9).toLocaleString('it-IT')} triangoli`);
     $('infoStampa').innerHTML = `Ingombro ${w.toFixed(0)} × ${h.toFixed(0)} mm · ~${stratiTot} strati · circa <b>${grammi.toFixed(1)} g</b> di PLA` +
       (entra ? ' · <b style="color:#2b7a3d">entra nel piatto</b>' : ' · <b style="color:#d6423a">non entra nel piatto!</b>');
     $('infoStampa').innerHTML += `<br>Slicer: larghezza perimetri <b>${(S.trama.larghezza / 2).toFixed(2).replace('.', ',')} mm</b> (= linea ÷ 2), evita di attraversare i perimetri, ritrai solo fuori dal pezzo, niente Z-hop al 1° strato (vedi Guida).`;
@@ -410,6 +410,7 @@
     const box = $('parametriForma');
     box.innerHTML = '';
     for (const q of FORME[S.forma].parametri) {
+      if (q.se && !q.se(S.par)) continue;      // es. il pittogramma, solo se sta sul pezzo
       const l = document.createElement('label');
       const v = S.par[q.k];
       if (q.tipo === 'sel') {
@@ -427,6 +428,7 @@
         let val = q.tipo === 'sel' ? inp.value : q.tipo === 'bool' ? (inp.checked ? 1 : 0) : +inp.value;
         if (q.tipo !== 'sel' && q.tipo !== 'bool') { val = Math.min(q.max, Math.max(q.min, val || q.def)); inp.value = val; }
         S.par[q.k] = val;
+        if (q.tipo === 'sel' && FORME[S.forma].parametri.some(x => x.se)) renderParametri();
         programma(3);
       });
       box.appendChild(l);
@@ -827,7 +829,7 @@
   // nome dei file: la forma più il nome del primo segno scelto (es. tessera_riviste)
   const pulito = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '-').replace(/^-|-$/g, '');
   function nomeBase() {
-    const q = FORME[S.forma].parametri.find(q => q.opzioni === Forme.opzGlifi && S.par[q.k] !== 'nessuno');
+    const q = FORME[S.forma].parametri.find(q => q.opzioni === Forme.opzGlifi && S.par[q.k] !== 'nessuno' && (!q.se || q.se(S.par)));
     const g = q && Forme.GLIFI[S.par[q.k]];
     return pulito(S.esempio || S.forma) + (g ? '_' + pulito(g.nome) : '');
   }
@@ -889,6 +891,7 @@
       if (!FORME[p.forma]) throw new Error('usa una forma che in questa versione non c’è più');
       // i segni del progetto: se qui c'è già lo stesso segno si usa quello, altrimenti si aggiunge
       const par = Object.assign(Forme.parametriDefault(p.forma), p.par);
+      if (p.forma === 'scaffale' && !(p.par && p.par.faccia)) par.faccia = 'segno';      // i progetti salvati prima avevano il pittogramma sul pezzo
       for (const [k, g] of Object.entries(p.segni || {})) {
         let id = (g.idSegno && Forme.idDelSegno(g.idSegno)) || null;
         if (!id) { id = 'p-' + (g.idSegno || k); Forme.aggiungiGlifo(id, g); }

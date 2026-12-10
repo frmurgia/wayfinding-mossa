@@ -430,7 +430,7 @@
   const sigla = (nome) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   function voce(m) {
     const col = m.inv ? 'base in plastica riciclata, segno bianco' : 'base bianca, segno blu';
-    if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · stampa 3D: base bianca con l’incastro + segno blu`, `<a href="piega.html#scaffale=${m.ref}">apri in 3D e scarica l’STL</a>`];
+    if (m.z === 'sc') return [`Pezzo da scaffale · ${tracciato(m.ref).nome} · stampa 3D: supporto piegato a trama + base 75 × 75 con il segno blu, avvitata`, `<a href="piega.html#scaffale=${m.ref}">apri il supporto in 3D e scarica l’STL</a>`];
     if (m.t === 'pitt') { const f = sigla(tracciato(m.ref).nome); return [`Pittogramma 75 × 75 · ${tracciato(m.ref).nome} · ${col}`, /^bib_/.test(m.ref) ? 'da preparare' : `${f}_base-sede.stl + ${f}_segno.stl`]; }
     if (m.t === 'freccia') return [`Freccia ${m.ref} · base ${m.lato} × ${m.lato} · ${col}`, `base-${m.lato}x${m.lato}-sede-freccia-${m.ref}.stl + freccia-${m.lato === 75 ? 50 : 100}mm.stl`];
     if (m.t === 'base') return [`Tessera ${m.ref === 'liscia' ? 'liscia' : 'con motivo cavo a ' + m.ref} ${num(m.w)} × ${num(m.h)} · ${m.inv ? 'plastica riciclata' : 'bianca'}`, m.ref === 'liscia' ? `base-liscia_${m.w}x${m.h}.stl` : GENERATIVI.includes(m.ref) ? `da preparare: passo ${num(m.passo)}, vuoto ${num(m.vuoto)}, seme ${m.seme}` : `da preparare: passo ${num(m.passo)}, vuoto ${num(m.vuoto)}, angolo ${m.ang}°`];
