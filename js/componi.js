@@ -589,14 +589,16 @@
     $('motivi').innerHTML = d + `<pattern id="plastica" width="300" height="150" patternUnits="userSpaceOnUse"><image href="${plastica()}" width="300" height="150" preserveAspectRatio="none"/></pattern><pattern id="perla" width="300" height="150" patternUnits="userSpaceOnUse"><image href="${plastica(true)}" width="300" height="150" preserveAspectRatio="none"/></pattern>`;
     const nuovo = (o) => Object.assign({ rot: 0, inv: false }, o);
     $('palPitt').innerHTML = SEGNI.filter(DI_BIBLIOTECA).map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('');
+    // i numeri delle aule: un modulo per cifra; selezionato, si può scrivere anche un numero a due cifre
+    const numeri = () => '0123456789'.split('').map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
+    const aula = () => pezzo(nuovo({ t: 'scritta', testo: 'AULA', w: 150, h: 75 }), 'AULA');
     // INFO serve anche fuori dalla biblioteca: sta in tutte e due le tavolozze
-    $('palScuola').innerHTML = SEGNI.filter(s => !DI_BIBLIOTECA(s) || s.id === 'bib_info').map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('') +
-      // i numeri delle aule: un modulo per cifra; selezionato, si può scrivere anche un numero a due cifre
-      '0123456789'.split('').map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
-    $('palAula').innerHTML = pezzo(nuovo({ t: 'scritta', testo: 'AULA', w: 150, h: 75 }), 'AULA');
+    $('palScuola').innerHTML = SEGNI.filter(s => !DI_BIBLIOTECA(s) || s.id === 'bib_info').map(s => pezzo(nuovo({ t: 'pitt', ref: s.id }), s.nome)).join('') + numeri();
+    if ($('palAula')) $('palAula').innerHTML = aula();
+    if ($('palNumeri')) $('palNumeri').innerHTML = numeri();      // gli stessi numeri (e AULA tra le scritte) anche nella pagina delle lastre; il controllo serve se il browser ha ancora la pagina vecchia
     $('palFrecce').innerHTML = [75, 150].map(l => ['dritta', 'diagonale'].map(r => pezzo(nuovo({ t: 'freccia', ref: r, lato: l }), `${r} ${l}`)).join('')).join('');
     $('palSigle').innerHTML = ['IT', 'EN', 'SP', 'DE', 'FR'].map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
-    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [225, 'RICEVIMENTO'], [150, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
+    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [225, 'RICEVIMENTO'], [150, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE'], [150, 'AULA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
     $('palScritteScuola').innerHTML = [[150, 'AULE'], [225, 'LABORATORI'], [150, 'BAGNI'], [225, 'SEGRETERIA'], [225, 'SALA DOCENTI'], [225, 'BIBLIOTECA'], [225, 'AUDITORIUM'], [150, 'PALESTRA'], [150, 'BAR'], [225, 'MACCHINETTE'], [225, 'STAMPA 3D'], [150, 'USCITA'], [150, 'SCALE'], [225, 'PIANO TERRA'], [225, 'PRIMO PIANO'], [300, 'DIFFERENZIATA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), t)).join('');
     $('selMotivo').innerHTML = $('mTipo').innerHTML;
     basi();
