@@ -671,7 +671,7 @@
     if ($('palNumeri')) $('palNumeri').innerHTML = numeri();      // gli stessi numeri (e AULA tra le scritte) anche nella pagina delle lastre; il controllo serve se il browser ha ancora la pagina vecchia
     $('palFrecce').innerHTML = [75, 150].map(l => ['dritta', 'diagonale'].map(r => pezzo(nuovo({ t: 'freccia', ref: r, lato: l }), `${r} ${l}`)).join('')).join('');
     $('palSigle').innerHTML = ['IT', 'EN', 'SP', 'DE', 'FR'].map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
-    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [225, 'RICEVIMENTO'], [150, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE'], [150, 'AULA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
+    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [150, 'INFO'], [150, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE'], [150, 'AULA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
     $('palScritteScuola').innerHTML = [[150, 'AULE'], [225, 'LABORATORI'], [150, 'BAGNI'], [225, 'SEGRETERIA'], [225, 'SALA DOCENTI'], [225, 'BIBLIOTECA'], [225, 'AUDITORIUM'], [150, 'PALESTRA'], [150, 'BAR'], [225, 'MACCHINETTE'], [225, 'STAMPA 3D'], [150, 'USCITA'], [150, 'SCALE'], [225, 'PIANO TERRA'], [225, 'PRIMO PIANO'], [300, 'DIFFERENZIATA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), t)).join('');
     $('selMotivo').innerHTML = $('mTipo').innerHTML;
     basi();
