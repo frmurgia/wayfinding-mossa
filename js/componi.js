@@ -23,7 +23,7 @@
   const eP = (zid) => /^sw/.test(zid || '');             // i pannelli della scuola: sw, sw2, sw3…
   let DOCENTE = location.hash === '#docente';
   // vista docente: la consegna aperta (una riga della tabella) e se il docente l'ha cambiata senza salvare
-  let APERTA = null, MODIFICATO = false;
+  let APERTA = null, MODIFICATO = false, SALVATO = '';   // SALVATO: la consegna aperta com'è nel database
   const fermo = () => DOCENTE && !APERTA;              // il docente modifica solo dopo aver aperto una consegna
   const PAGINE = { lastre: '1 · Biblioteca: lastre', scuola: '3 · Scuola' };      // la parte 2, il pezzo da scaffale in 3D, è piega.html
   let PAG = PAGINE[location.hash.slice(1)] ? location.hash.slice(1) : 'lastre';
@@ -451,9 +451,35 @@
 
   /* ------------------------------------------------------- salva e apri */
   function intestazione() { $('stampaTitolo').textContent = `Classe ${S.classe || '—'} · Gruppo ${S.gruppo || '—'} · ${S.studenti || '—'}`; }
-  function salva() {
-    if (DOCENTE) { if (APERTA) { MODIFICATO = true; statoDocente(); } return; }      // il docente salva solo con «Salva le modifiche»
+  function salva(unisci) {
+    ricorda(unisci);
+    if (DOCENTE) { if (APERTA) { MODIFICATO = JSON.stringify(S) !== SALVATO; statoDocente(); } return; }      // il docente salva solo con «Salva le modifiche»
     try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } catch (e) { /* senza memoria si lavora lo stesso */ } }
+
+  /* ------------------------------------------------------ torna indietro */
+  // ogni modifica passa da salva(): lì si ricorda com'era prima. Le lettere scritte di seguito in una scritta
+  // contano come un solo passo. Aprire una consegna (docente) o la pagina azzera la storia.
+  const STORIA = [];
+  let ultimo = null, tUltimo = 0, ultimoUnito = false;
+  function ricorda(unisci) {
+    const ora = JSON.stringify(S);
+    if (ultimo !== null && ora !== ultimo && !(unisci && ultimoUnito && Date.now() - tUltimo < 1500)) {
+      STORIA.push(ultimo); if (STORIA.length > 60) STORIA.shift();
+    }
+    ultimo = ora; tUltimo = Date.now(); ultimoUnito = !!unisci;
+    if ($('bIndietro')) $('bIndietro').disabled = !STORIA.length;
+  }
+  function azzeraStoria() { STORIA.length = 0; ultimo = JSON.stringify(S); ultimoUnito = false; if ($('bIndietro')) $('bIndietro').disabled = true; }
+  function indietro() {
+    if (drag || !STORIA.length) return;
+    const prima = STORIA.pop();
+    S = JSON.parse(prima); ultimo = prima; ultimoUnito = false; sel = null; ZONE = zone();
+    for (const k of ['classe', 'gruppo', 'studenti']) $(k).value = S[k];
+    if (DOCENTE) { if (APERTA) { $('classe').value = (APERTA.classe || '').slice(0, -CODA.length).toUpperCase(); MODIFICATO = prima !== SALVATO; } statoDocente(); }
+    else try { localStorage.setItem(CHIAVE, prima); } catch (e) { /* senza memoria si lavora lo stesso */ }
+    $('bIndietro').disabled = !STORIA.length;
+    disegna();
+  }
   function carica(o) {
     const n = vuoto();
     if (!o || !Array.isArray(o.moduli)) return false;
@@ -556,7 +582,7 @@
     APERTA = r;
     carica(Object.assign({}, p, { gruppo: r.nome, studenti: r.autori }));
     $('classe').value = (r.classe || '').slice(0, -CODA.length).toUpperCase();
-    MODIFICATO = false;
+    SALVATO = JSON.stringify(S); MODIFICATO = false; azzeraStoria();
     $('colModuli').classList.remove('nascosto');
     statoDocente();
   }
@@ -564,12 +590,12 @@
     if (!APERTA || !MODIFICATO) return;
     if (!rete()) return void ($('statoDoc').textContent = 'Senza internet non posso salvare.');
     const t = primoTratto(APERTA);
-    const tratti = [{ proposta: JSON.parse(JSON.stringify(S)), originale: t.originale || t.proposta, docente: new Date().toISOString() }];
+    const ora = JSON.stringify(S), tratti = [{ proposta: JSON.parse(ora), originale: t.originale || t.proposta, docente: new Date().toISOString() }];
     $('bSalvaDoc').disabled = true; $('statoDoc').textContent = 'Salvo…';
     // la stessa riga, con gli stessi dati dello studente: cambia solo la proposta (la data di consegna resta quella)
     const { error } = await db.from('pittogrammi_segni').upsert([{ id: APERTA.id, classe: APERTA.classe, autori: APERTA.autori, nome: APERTA.nome, tratti, aggiornato: APERTA.aggiornato }]);
     if (error) { $('bSalvaDoc').disabled = false; $('statoDoc').textContent = 'Non salvato: ' + error.message; return; }
-    APERTA.tratti = tratti; MODIFICATO = false;
+    APERTA.tratti = tratti; SALVATO = ora; MODIFICATO = JSON.stringify(S) !== SALVATO;
     statoDocente(); vociConsegne($('selClasse').value);
   }
   function modoDocente() {
@@ -584,7 +610,7 @@
       const o = primoTratto(APERTA).originale;
       if (!o || !confirm('Torno alla versione consegnata dallo studente? Diventa definitiva quando premi «Salva le modifiche».')) return;
       carica(Object.assign({}, o, { gruppo: APERTA.nome, studenti: APERTA.autori }));
-      MODIFICATO = true; statoDocente();
+      statoDocente();                                 // carica() ha già confrontato con la versione salvata
     });
     window.addEventListener('beforeunload', (e) => { if (MODIFICATO) { e.preventDefault(); e.returnValue = ''; } });
     for (const k of ['classe', 'gruppo', 'studenti']) $(k).readOnly = true;
@@ -680,18 +706,23 @@
     f.text().then(t => { let ok = false; try { ok = carica(JSON.parse(t)); } catch (err) { ok = false; } dici(ok ? '' : 'Questo file non è una proposta.'); });
     e.target.value = '';
   });
-  for (const k of ['classe', 'gruppo', 'studenti']) $(k).addEventListener('input', () => { S[k] = $(k).value; salva(); intestazione(); });
+  for (const k of ['classe', 'gruppo', 'studenti']) $(k).addEventListener('input', () => { S[k] = $(k).value; salva(true); intestazione(); });
   const opzMotivi = '<optgroup label="Generativi">' + GENERATIVI.map(m => `<option value="${m}">${m}</option>`).join('') + '</optgroup><optgroup label="Regolari">' + MOTIVI.filter(m => !GENERATIVI.includes(m)).map(m => `<option value="${m}">${m}</option>`).join('') + '</optgroup>';
   $('mTipo').innerHTML = opzMotivi;
   $('mGenera').addEventListener('click', () => { const m = scelto(); if (m && m.t === 'base') { m.seme = 1 + Math.floor(Math.random() * 99999); salva(); disegna(); } });
   $('mTipo').addEventListener('change', () => { const m = scelto(); if (m && m.t === 'base') { m.ref = $('mTipo').value; salva(); disegna(); } });
   for (const [id, k] of [['mPasso', 'passo'], ['mVuoto', 'vuoto'], ['mAng', 'ang']]) $(id).addEventListener('input', () => {
     const m = scelto(), v = parseFloat($(id).value.replace(',', '.'));
-    if (m && m.t === 'base' && isFinite(v)) { m[k] = v; salva(); disegna(); }
+    if (m && m.t === 'base' && isFinite(v)) { m[k] = v; salva(true); disegna(); }
   });
-  $('testo').addEventListener('input', () => { const m = scelto(); if (m && m.t === 'scritta') { m.testo = $('testo').value; salva(); disegna(); } });
+  $('testo').addEventListener('input', () => { const m = scelto(); if (m && m.t === 'scritta') { m.testo = $('testo').value; salva(true); disegna(); } });
+  // se il browser ha ancora la pagina vecchia (senza il pulsante), il pulsante lo crea il programma
+  if (!$('bIndietro')) $('bElimina').insertAdjacentHTML('afterend', '<button id="bIndietro" title="Annulla l’ultima modifica (Cmd/Ctrl + Z)" disabled>↶ Indietro</button>');
+  $('bIndietro').addEventListener('click', indietro);
   window.addEventListener('keydown', (e) => {
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || $('dlg').open) return;
+    const campo = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !campo && !$('dlg').open) { e.preventDefault(); indietro(); return; }
+    if (campo || e.metaKey || e.ctrlKey || $('dlg').open) return;
     const k = e.key.toLowerCase();
     if (k === 'r') ruota(); else if (k === 'c') colore(); else if (k === 'd') duplica();
     else if (k === 'delete' || k === 'backspace') { e.preventDefault(); elimina(); }
@@ -703,6 +734,7 @@
   let memoria = null;
   try { memoria = DOCENTE ? null : JSON.parse(localStorage.getItem(CHIAVE) || 'null'); } catch (e) { memoria = null; }
   if (DOCENTE) modoDocente(); else if (!memoria || !carica(memoria)) disegna();
+  azzeraStoria();
   window.addEventListener('hashchange', () => {
     const h = location.hash.slice(1);
     if (h === 'docente') return location.reload();
