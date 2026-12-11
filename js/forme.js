@@ -54,6 +54,14 @@
   // sul retro di un pezzo ripiegato a U il segno va capovolto, così si legge dritto
   const glifoRetro = (id, cx, cy, lato) => glifo(id, cx, cy, lato, 180);
 
+  // il menu «Rotazione del pittogramma»: a passi di 90°, così il segno resta dentro il quadrato.
+  // Il valore è quanto il segno gira in senso orario, guardando il pezzo finito.
+  const opzRotazione = [['0', 'Dritto'], ['90', 'Girato a destra (90°)'], ['180', 'Capovolto (180°)'], ['270', 'Girato a sinistra (90°)']];
+  const rotazione = (p) => +p.rot || 0;
+  // gli angoli di glifo() girano in senso antiorario guardando il lato stampato in alto. Sul pezzo da scaffale
+  // quel lato resta fuori, dalla parte di chi guarda: il senso è lo stesso della tessera.
+  const SENSO_TESSERA = -1, SENSO_SCAFFALE = -1;
+
   // fascia cerniera sul lato mobile (dove la plastica si curva)
   function zonaCurva(a, b, latoNormale, lunghezza, extra) {
     // a,b: linea di piega; latoNormale: +1/-1 rispetto alla normale (-dy,dx)
@@ -74,7 +82,8 @@
         { k: 'A', nome: 'Lato della faccia', min: 60, max: 150, passo: 1, def: 75 },
         { k: 'fl', nome: 'Aletta sul ripiano', min: 15, max: 120, passo: 1, def: 40 },
         { k: 'r', nome: 'Raggio della piega', min: 1, max: 30, passo: 0.5, def: 6 },
-        { k: 'glifo', nome: 'Pittogramma', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE, se: (p) => p.faccia === 'segno' }
+        { k: 'glifo', nome: 'Pittogramma', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE, se: (p) => p.faccia === 'segno' },
+        { k: 'rot', nome: 'Rotazione del pittogramma', tipo: 'sel', opzioni: opzRotazione, def: '0', se: (p) => p.faccia === 'segno' }
       ],
       // l'aletta si appoggia sul ripiano (sotto i libri), la faccia sta in piedi sul bordo
       costruisci(p, t) {
@@ -107,7 +116,7 @@
           area: [rett(-A / 2 - Lc - fl, -A / 2, A / 2, A / 2)],
           pieghe: [piega],
           cerniere: [zonaCurva(piega.a, piega.b, -1, Lc, 4)],
-          rilievi: glifo(p.glifo, 0, 0, A - 18, -90),
+          rilievi: glifo(p.glifo, 0, 0, A - 18, -90 + SENSO_SCAFFALE * rotazione(p)),
           base: [-A / 2 - Lc - fl / 2, 0],
           vistaRuota: [0, 180, 0]
         };
@@ -118,13 +127,14 @@
       nome: 'Tessera pittogramma (piatta)',
       parametri: [
         { k: 'A', nome: 'Lato', min: 30, max: 200, passo: 1, def: 75 },
-        { k: 'glifo', nome: 'Pittogramma', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE }
+        { k: 'glifo', nome: 'Pittogramma', tipo: 'sel', opzioni: opzGlifi, def: GLIFO_INIZIALE },
+        { k: 'rot', nome: 'Rotazione del pittogramma', tipo: 'sel', opzioni: opzRotazione, def: '0' }
       ],
       costruisci(p) {
         return {
           area: [rett(-p.A / 2, -p.A / 2, p.A / 2, p.A / 2)],
           pieghe: [], cerniere: [],
-          rilievi: glifo(p.glifo, 0, 0, p.A - 18),
+          rilievi: glifo(p.glifo, 0, 0, p.A - 18, SENSO_TESSERA * rotazione(p)),
           base: [0, 0]
         };
       }
