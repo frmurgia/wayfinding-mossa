@@ -136,14 +136,18 @@
     } else if (m.t === 'base') {
       if (m.ref !== 'liscia') s += motivo(m, w, h);
     } else if (m.t === 'scritta') {
-      const tx = (m.testo || '').toUpperCase(), n = Math.max(tx.length, 1);
-      const f = Math.min(h * 0.5, (w - 10) / (n * 0.76));        // Lexend SemiBold, il font della scritta «Biblioteca»
+      const tx = (m.testo || '').toUpperCase();
+      // sulla stessa riga (stessa lastra o pannello, stessa altezza) le lettere sono alte uguali: vale la scritta più stretta
+      const riga = m.z ? S.moduli.filter(o => o.t === 'scritta' && o.z === m.z && o.y === m.y && (o.rot || 0) % 2 === (m.rot || 0) % 2 && (+o.h || 75) === (+m.h || 75)) : [];
+      const f = Math.min(corpoScritta(tx, w, h), ...riga.map(o => corpoScritta(o.testo, +o.w || 75, +o.h || 75)));
       s += `<text class="scr" x="${w / 2}" y="${h / 2}" font-size="${f.toFixed(1)}" font-weight="600" fill="${fg}"${fg === PLA ? ` stroke="${BORDO}" stroke-width=".7" paint-order="stroke" stroke-linejoin="round"` : ''} text-anchor="middle" dominant-baseline="central">${esc(tx)}</text>`;
     }
     return s;
   }
   // il motivo cavo di una tessera: tipo, passo, vuoto e angolo li sceglie il gruppo
   let nMot = 0;
+  // grandezza delle lettere che sta nel modulo (Lexend SemiBold, il font della scritta «Biblioteca»)
+  function corpoScritta(testo, w, h) { const n = Math.max(String(testo || '').length, 1); return Math.min(h * 0.5, (w - 10) / (n * 0.76)); }
   function motivo(m, w, h) {
     const p = Math.max(3, Math.min(+m.passo || 7.5, 30)), v = Math.max(0.6, Math.min(+m.vuoto || 2.4, p - 1)), c = m.inv ? BIANCO : PLA, id = 'mp' + (nMot++);
     const f = { righe: [p, `<path d="M0 ${p / 2}H${p}" stroke="${c}" stroke-width="${v}"/>`],
@@ -671,7 +675,7 @@
     if ($('palNumeri')) $('palNumeri').innerHTML = numeri();      // gli stessi numeri (e AULA tra le scritte) anche nella pagina delle lastre; il controllo serve se il browser ha ancora la pagina vecchia
     $('palFrecce').innerHTML = [75, 150].map(l => ['dritta', 'diagonale'].map(r => pezzo(nuovo({ t: 'freccia', ref: r, lato: l }), `${r} ${l}`)).join('')).join('');
     $('palSigle').innerHTML = ['IT', 'EN', 'SP', 'DE', 'FR'].map(t => pezzo(nuovo({ t: 'scritta', testo: t, w: 75, h: 75 }), t)).join('');
-    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [150, 'INFO'], [150, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE'], [150, 'AULA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
+    $('palScritte').innerHTML = [[150, 'DIZIONARI'], [225, 'LETTERATURA'], [150, 'PRESTITI'], [150, 'INFO'], [150, 'RIVISTE'], [300, 'RIVISTE'], [150, 'NOVITÀ'], [225, 'LIBRO DEL MESE'], [150, 'AULA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), `${w} × 75`)).join('');
     $('palScritteScuola').innerHTML = [[150, 'AULE'], [225, 'LABORATORI'], [150, 'BAGNI'], [225, 'SEGRETERIA'], [225, 'SALA DOCENTI'], [225, 'BIBLIOTECA'], [225, 'AUDITORIUM'], [150, 'PALESTRA'], [150, 'BAR'], [225, 'MACCHINETTE'], [225, 'STAMPA 3D'], [150, 'USCITA'], [150, 'SCALE'], [225, 'PIANO TERRA'], [225, 'PRIMO PIANO'], [300, 'DIFFERENZIATA']].map(([w, t]) => pezzo(nuovo({ t: 'scritta', testo: t, w, h: 75 }), t)).join('');
     $('selMotivo').innerHTML = $('mTipo').innerHTML;
     basi();
