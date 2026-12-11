@@ -22,6 +22,9 @@
   const vuoto = () => ({ classe: '', gruppo: '', studenti: '', rid: '', bianche: [], sezioni: {}, moduli: [], pannelli: [{ id: 'sw', h: 300, pos: null }], n: 1 });
   const eP = (zid) => /^sw/.test(zid || '');             // i pannelli della scuola: sw, sw2, sw3…
   let DOCENTE = location.hash === '#docente';
+  // vista docente: la consegna aperta (una riga della tabella) e se il docente l'ha cambiata senza salvare
+  let APERTA = null, MODIFICATO = false;
+  const fermo = () => DOCENTE && !APERTA;              // il docente modifica solo dopo aver aperto una consegna
   const PAGINE = { lastre: '1 · Biblioteca: lastre', scuola: '3 · Scuola' };      // la parte 2, il pezzo da scaffale in 3D, è piega.html
   let PAG = PAGINE[location.hash.slice(1)] ? location.hash.slice(1) : 'lastre';
   const paginaDi = (zid) => zid === 'sc' ? 'scaffali' : eP(zid) || zid === 'mp' ? 'scuola' : 'lastre';
@@ -90,22 +93,22 @@
       const dentro = S.moduli.filter(m => m.z === q.id).map(m => gModulo(m, m.x, m.y, q.id, '')).join('').split('class="mod ').join('class="');
       const mw = PW * KM, mh = q.h * KM;
       g += `<g class="mini" data-p="${q.id}" transform="translate(${q.pos.x} ${z.y0 + q.pos.y}) rotate(${q.rot || 0} ${mw / 2} ${mh / 2})" style="cursor:grab">` +
-        (DOCENTE ? '' : `<g class="gira" data-p="${q.id}" style="cursor:crosshair"><line x1="${mw / 2}" y1="-1.5" x2="${mw / 2}" y2="-9" stroke="${BLU}" stroke-width=".8"/><circle cx="${mw / 2}" cy="-11" r="3.2" fill="#fff" stroke="${BLU}" stroke-width="1"/><circle cx="${mw / 2}" cy="-11" r="7" fill="#fff" fill-opacity="0"/></g>`) + `<rect x="-1.5" y="-1.5" width="${PW * KM + 3}" height="${q.h * KM + 3}" fill="${GIALLO}"/>` +
+        (fermo() ? '' : `<g class="gira" data-p="${q.id}" style="cursor:crosshair"><line x1="${mw / 2}" y1="-1.5" x2="${mw / 2}" y2="-9" stroke="${BLU}" stroke-width=".8"/><circle cx="${mw / 2}" cy="-11" r="3.2" fill="#fff" stroke="${BLU}" stroke-width="1"/><circle cx="${mw / 2}" cy="-11" r="7" fill="#fff" fill-opacity="0"/></g>`) + `<rect x="-1.5" y="-1.5" width="${PW * KM + 3}" height="${q.h * KM + 3}" fill="${GIALLO}"/>` +
         `<g transform="scale(${KM})"><rect width="${PW}" height="${q.h}" fill="#fff" stroke="${BLU}" stroke-width="6"/>${dentro}</g>` +
         `<circle cx="-1.5" cy="-1.5" r="5" fill="${BLU}"/><text x="-1.5" y="1" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">${i + 1}</text></g>`;
     });
     const manca = S.pannelli.findIndex(q => !q.pos);
-    if (manca >= 0 && !DOCENTE) g += `<text x="${LW / 2}" y="${z.y0 + z.h - 8}" font-size="6.5" font-weight="400" fill="${BLU}" text-anchor="middle">Clic sulla pianta per piazzare il pannello ${manca + 1}. I pannelli già piazzati si trascinano; il pallino sopra li ruota.</text>`;
+    if (manca >= 0 && !fermo()) g += `<text x="${LW / 2}" y="${z.y0 + z.h - 8}" font-size="6.5" font-weight="400" fill="${BLU}" text-anchor="middle">Clic sulla pianta per piazzare il pannello ${manca + 1}. I pannelli già piazzati si trascinano; il pallino sopra li ruota.</text>`;
     return g;
   }
   function piazza(e) {                                  // sposta sulla pianta il pannello attivo, seguendo il puntatore
-    const z = ZONE.find(q => q.id === 'mp'), q = S.pannelli.find(o => o.id === attivo); if (!z || !q || DOCENTE) return;
+    const z = ZONE.find(q => q.id === 'mp'), q = S.pannelli.find(o => o.id === attivo); if (!z || !q || fermo()) return;
     const p = punto(e), w = PW * KM, h = q.h * KM;
     q.pos = { x: +Math.max(0, Math.min(p.x - w / 2, LW - w)).toFixed(1), y: +Math.max(0, Math.min(p.y - z.y0 - h / 2, z.h - h)).toFixed(1) };
     disegna();
   }
   function gira(e) {                                    // ruota liberamente il pannello attivo attorno al suo centro
-    const z = ZONE.find(q => q.id === 'mp'), q = S.pannelli.find(o => o.id === attivo); if (!z || !q || !q.pos || DOCENTE) return;
+    const z = ZONE.find(q => q.id === 'mp'), q = S.pannelli.find(o => o.id === attivo); if (!z || !q || !q.pos || fermo()) return;
     const p = punto(e), cx = q.pos.x + PW * KM / 2, cy = z.y0 + q.pos.y + q.h * KM / 2;
     let a = Math.round(Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI + 90);
     for (const k of [0, 90, 180, 270, 360]) if (Math.abs(((a % 360) + 360) % 360 - k) <= 3) a = k;      // vicino agli angoli retti si aggancia
@@ -204,12 +207,12 @@
       const ty = z.y0 - 6;
       const [capo, ...coda] = z.nome.split(' · ');
       s += `<text x="0" y="${ty}" font-size="8.5" font-weight="700" fill="${BLU}">${esc(capo)}${coda.length ? `<tspan font-size="6.5" font-weight="400" opacity=".75">  ${esc(coda.join(' · '))}</tspan>` : ''}</text>`;
-      if (z.pann && !DOCENTE) {                  // sotto il pannello, ai due lati: la scelta dell'altezza
+      if (z.pann && !fermo()) {                  // sotto il pannello, ai due lati: la scelta dell'altezza
         const by = z.y0 + z.h + 9, voce = (h) => `<tspan class="alt" data-z="${z.id}" data-h="${h}" font-weight="${h === z.h ? 700 : 400}"${h === z.h ? '' : ' opacity=".7"'}>${h === z.h ? '●' : '○'} ${h}</tspan>`;
         for (const [x, anc] of [[0, 'start'], [LW, 'end']]) s += `<text x="${x}" y="${by}" font-size="6.5" fill="${BLU}" text-anchor="${anc}" xml:space="preserve"><tspan opacity=".7">Altezza   </tspan>${voce(75)}   ${voce(150)}   ${voce(300)}</text>`;
       }
       if (z.id !== 'sc' && z.id !== 'mp') {
-        const cosa = z.pann ? 'LUOGO' : 'SEZIONE', conTogli = z.col === 'bianco' || (z.pann > 1 && !DOCENTE);
+        const cosa = z.pann ? 'LUOGO' : 'SEZIONE', conTogli = z.col === 'bianco' || (z.pann > 1 && !fermo());
         const sx = conTogli ? 562 : LW;
         s += `<text class="sez" data-z="${z.id}" x="${sx}" y="${ty}" font-size="8" fill="${BLU}" text-anchor="end"><tspan font-size="6.5" opacity=".75">${cosa}  </tspan><tspan font-weight="700">${esc(S.sezioni[z.id] || '— scrivi —')}</tspan> ✎</text>`;
         if (conTogli) s += `<text class="togli" data-z="${z.id}" x="${LW}" y="${ty}" font-size="6.5" font-weight="400" fill="#d6423a" text-anchor="end">✕ TOGLI</text>`;
@@ -327,7 +330,7 @@
       return;
     }
     if (e.target.closest('.pianta')) {
-      if (DOCENTE) return;
+      if (fermo()) return;
       const gi = e.target.closest('.gira');
       if (gi) {
         attivo = gi.dataset.p; e.preventDefault();
@@ -397,7 +400,7 @@
   }
   function altezza(zid, h) {                            // un pannello della scuola può essere alto 75, 150 o 300
     const q = S.pannelli.find(o => o.id === zid);
-    if (DOCENTE || !q || h === q.h) return;
+    if (fermo() || !q || h === q.h) return;
     const sotto = Math.max(0, ...S.moduli.filter(m => m.z === zid).map(m => m.y + dim(m, zid)[1]));
     if (h < sotto) return dici('Prima sposta o togli i moduli che stanno più in basso di ' + h + ' mm.');
     q.h = h;
@@ -448,7 +451,9 @@
 
   /* ------------------------------------------------------- salva e apri */
   function intestazione() { $('stampaTitolo').textContent = `Classe ${S.classe || '—'} · Gruppo ${S.gruppo || '—'} · ${S.studenti || '—'}`; }
-  function salva() { if (DOCENTE) return; try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } catch (e) { /* senza memoria si lavora lo stesso */ } }
+  function salva() {
+    if (DOCENTE) { if (APERTA) { MODIFICATO = true; statoDocente(); } return; }      // il docente salva solo con «Salva le modifiche»
+    try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } catch (e) { /* senza memoria si lavora lo stesso */ } }
   function carica(o) {
     const n = vuoto();
     if (!o || !Array.isArray(o.moduli)) return false;
@@ -529,29 +534,71 @@
       if (error) { $('consegne').innerHTML = `<p>Errore: ${esc(error.message)}</p>`; return; }
       righe = data || [];
     }
+    vociConsegne(c);
+  }
+  const quando = (d) => new Date(d).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const primoTratto = (r) => (r && Array.isArray(r.tratti) && r.tratti[0]) || {};
+  function vociConsegne(c) {
     $('consegne').innerHTML = !c ? '<p>Scegli una classe.</p>' : !righe.length ? '<p>Ancora nessuna consegna.</p>' :
-      righe.map((r, i) => `<button class="consegna" data-i="${i}"><b>${esc(r.nome || '(senza nome)')}</b><small>${esc(r.autori || '')}</small><small>consegnato ${new Date(r.aggiornato).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></button>`).join('') +
+      righe.map((r, i) => `<button class="consegna${APERTA && r.id === APERTA.id ? ' att' : ''}" data-i="${i}"><b>${esc(r.nome || '(senza nome)')}</b><small>${esc(r.autori || '')}</small><small>consegnato ${quando(r.aggiornato)}</small>${primoTratto(r).docente ? `<small>modificato dal docente ${quando(primoTratto(r).docente)}</small>` : ''}</button>`).join('') +
       '<p><button class="consegna" id="bAggiorna" style="text-align:center">↻ AGGIORNA</button></p>';
+  }
+  // il docente può cambiare la consegna aperta e salvarla al posto di quella dello studente.
+  // La prima volta la versione dello studente resta nella stessa riga («originale») e si può ripristinare.
+  function statoDocente() {
+    if (!$('bSalvaDoc')) return;
+    const t = primoTratto(APERTA);
+    $('bSalvaDoc').disabled = !(APERTA && MODIFICATO);
+    $('bOriginale').disabled = !(APERTA && t.originale);
+    $('statoDoc').textContent = !APERTA ? 'Apri una consegna per modificarla.' : MODIFICATO ? 'Modifiche non salvate.' : t.docente ? 'Modificata dal docente il ' + quando(t.docente) + '.' : 'Versione dello studente.';
+  }
+  function apriConsegna(r, p) {
+    APERTA = r;
+    carica(Object.assign({}, p, { gruppo: r.nome, studenti: r.autori }));
+    $('classe').value = (r.classe || '').slice(0, -CODA.length).toUpperCase();
+    MODIFICATO = false;
+    $('colModuli').classList.remove('nascosto');
+    statoDocente();
+  }
+  async function salvaDocente() {
+    if (!APERTA || !MODIFICATO) return;
+    if (!rete()) return void ($('statoDoc').textContent = 'Senza internet non posso salvare.');
+    const t = primoTratto(APERTA);
+    const tratti = [{ proposta: JSON.parse(JSON.stringify(S)), originale: t.originale || t.proposta, docente: new Date().toISOString() }];
+    $('bSalvaDoc').disabled = true; $('statoDoc').textContent = 'Salvo…';
+    // la stessa riga, con gli stessi dati dello studente: cambia solo la proposta (la data di consegna resta quella)
+    const { error } = await db.from('pittogrammi_segni').upsert([{ id: APERTA.id, classe: APERTA.classe, autori: APERTA.autori, nome: APERTA.nome, tratti, aggiornato: APERTA.aggiornato }]);
+    if (error) { $('bSalvaDoc').disabled = false; $('statoDoc').textContent = 'Non salvato: ' + error.message; return; }
+    APERTA.tratti = tratti; MODIFICATO = false;
+    statoDocente(); vociConsegne($('selClasse').value);
   }
   function modoDocente() {
     document.querySelector('.testata h1').textContent = 'WAYFINDING: LE PROPOSTE DEI GRUPPI';
     $('colDocente').classList.remove('nascosto'); $('colModuli').classList.add('nascosto');
     document.querySelectorAll('#pagine a').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); PAG = a.dataset.p; sel = null; disegna(); }));
     for (const id of ['barraFile', 'consegna']) $(id).classList.add('nascosto');
-    $('barraFile').insertAdjacentHTML('afterend', '<div class="barra"><button id="bStampa2">Stampa / PDF</button></div>');
+    $('barraFile').insertAdjacentHTML('afterend', '<div class="barra"><button id="bSalvaDoc" class="pieno" disabled>Salva le modifiche</button><button id="bOriginale" disabled>Versione dello studente</button><button id="bStampa2">Stampa / PDF</button><span id="statoDoc"></span></div>');
     $('bStampa2').addEventListener('click', () => window.print());
+    $('bSalvaDoc').addEventListener('click', salvaDocente);
+    $('bOriginale').addEventListener('click', () => {
+      const o = primoTratto(APERTA).originale;
+      if (!o || !confirm('Torno alla versione consegnata dallo studente? Diventa definitiva quando premi «Salva le modifiche».')) return;
+      carica(Object.assign({}, o, { gruppo: APERTA.nome, studenti: APERTA.autori }));
+      MODIFICATO = true; statoDocente();
+    });
+    window.addEventListener('beforeunload', (e) => { if (MODIFICATO) { e.preventDefault(); e.returnValue = ''; } });
     for (const k of ['classe', 'gruppo', 'studenti']) $(k).readOnly = true;
     $('selClasse').addEventListener('change', leggiConsegne);
     $('consegne').addEventListener('click', (e) => {
       if (e.target.closest('#bAggiorna')) return leggiClassi();
       const b = e.target.closest('.consegna'); if (!b) return;
-      const r = righe[+b.dataset.i], p = r && Array.isArray(r.tratti) && r.tratti[0] && r.tratti[0].proposta;
+      const r = righe[+b.dataset.i], p = primoTratto(r).proposta;
       if (!p) return dici('Questa consegna non si legge.');
-      carica(Object.assign({}, p, { gruppo: r.nome, studenti: r.autori }));
-      $('classe').value = (r.classe || '').slice(0, -CODA.length).toUpperCase();
+      if (MODIFICATO && !confirm('Le modifiche alla consegna aperta non sono salvate. Apro l’altra e le perdo?')) return;
+      apriConsegna(r, p);
       $('consegne').querySelectorAll('.consegna').forEach(x => x.classList.toggle('att', x === b));
     });
-    disegna(); leggiClassi();
+    disegna(); statoDocente(); leggiClassi();
   }
 
   /* ------------------------------------------------ la plastica riciclata */
